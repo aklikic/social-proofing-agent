@@ -105,7 +105,7 @@ Open http://localhost:9000/ in a browser. The main view shows a product grid wit
 
 ### Traffic Simulation (Gatling)
 
-Generate realistic traffic across 12 demo products with varying profiles (hot, medium, cold). Requires the service to be running.
+Generate realistic traffic across 4 demo products with varying profiles (hot, medium, cold). Designed to stay within Gemini 2.0 Flash free tier rate limits (15 RPM). Requires the service to be running.
 
 ```bash
 # Start the service first, then in a separate terminal:
@@ -113,7 +113,7 @@ mvn gatling:test
 ```
 
 The simulation runs three phases:
-1. **Warm-up** — creates 12 products via PUT and sends an initial burst of views/orders
+1. **Warm-up** — creates 4 products via PUT and sends an initial burst of views/orders
 2. **Steady state** — continuous traffic at ~10 events/sec for 60 seconds
 3. **Peak burst** — simulates a product launch (PS6 goes viral)
 
@@ -128,8 +128,8 @@ mvn gatling:test -DbaseUrl=https://your-service.akka.app
 | Key | Default | Description |
 |-----|---------|-------------|
 | `GOOGLE_AI_GEMINI_API_KEY` | — | Google Gemini API key (env var) |
-| `social-proofing.bucket-size` | `10s` | Aggregation period — counters rotate and agent triggers after this interval |
-| `social-proofing.min-views` | `1` | Minimum view count before social proof is shown |
+| `social-proofing.bucket-size` | `15s` | Aggregation period — counters rotate and agent triggers after this interval |
+| `social-proofing.min-views` | `1` | Minimum view count before social proof is shown  |
 | `social-proofing.min-orders` | `0` | Minimum order count before social proof is shown |
 
 ## Architecture

@@ -34,11 +34,12 @@
               <select id="product-preset">
                 <option value="">— Custom —</option>
                 <option value="ps6-console|PlayStation 6|Electronics & Tech|3">PlayStation 6 (Electronics, stock: 3)</option>
-                <option value="lego-starwars|LEGO Star Wars Set|Toys|15">LEGO Star Wars Set (Toys, stock: 15)</option>
                 <option value="bbq-weber|Weber Spirit BBQ|Home & Garden|18">Weber Spirit BBQ (Home & Garden, stock: 18)</option>
+                <option value="lego-starwars|LEGO Star Wars Set|Toys|15">LEGO Star Wars Set (Toys, stock: 15)</option>
+                <option value="paint-dulux|Dulux White Paint 5L|Home & Garden|100">Dulux White Paint 5L (Home & Garden, stock: 100)</option>
               </select>
             </label>
-            <button type="button" id="add-all-presets-btn">Add All 3</button>
+            <button type="button" id="add-all-presets-btn">Add All 4</button>
           </div>
           <form id="product-form">
             <label>Product ID
@@ -169,8 +170,9 @@
     document.getElementById('add-all-presets-btn').addEventListener('click', async () => {
       const presets = [
         {id: 'ps6-console', name: 'PlayStation 6', category: 'Electronics & Tech', stockLevel: 3},
+        {id: 'bbq-weber', name: 'Weber Spirit BBQ', category: 'Home & Garden', stockLevel: 18},
         {id: 'lego-starwars', name: 'LEGO Star Wars Set', category: 'Toys', stockLevel: 15},
-        {id: 'bbq-weber', name: 'Weber Spirit BBQ', category: 'Home & Garden', stockLevel: 18}
+        {id: 'paint-dulux', name: 'Dulux White Paint 5L', category: 'Home & Garden', stockLevel: 100}
       ];
       for (const p of presets) await saveProduct(p.id, p.name, p.category, p.stockLevel);
       document.getElementById('product-result').textContent = 'Added: ' + presets.map(p => p.id).join(', ');
