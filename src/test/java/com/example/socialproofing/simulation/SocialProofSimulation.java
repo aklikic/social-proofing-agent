@@ -108,17 +108,18 @@ public class SocialProofSimulation extends Simulation {
 
   {
     setUp(
-        // Phase 1: Setup catalog (all 12 products)
+        // Phase 1: Setup catalog
         setupScenario.injectOpen(atOnceUsers(CATALOG.size()))
             .andThen(
-                // Phase 2: Steady traffic for 60 seconds
+                // Phase 2+3 run in parallel after setup:
+                // Steady traffic for 60 seconds
                 steadyTrafficScenario.injectOpen(
                     constantUsersPerSec(2).during(Duration.ofSeconds(60))
                 ),
-                // Phase 3: Peak burst after 30 seconds
+                // Peak burst 30 seconds into the steady traffic
                 peakScenario.injectOpen(
                     nothingFor(Duration.ofSeconds(30)),
-                    atOnceUsers(10)
+                    atOnceUsers(5)
                 )
             )
     ).protocols(httpProtocol);
