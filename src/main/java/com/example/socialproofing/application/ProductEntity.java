@@ -48,7 +48,6 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
   public record ViewCount(int viewCount) {}
 
   public Effect<ViewCount> recordViews(RecordViews command) {
-    logger.info("recordViews {}: toAdd:{}/current{}", entityId, command.count(), viewCounter);
     if (command.count() <= 0) {
       return effects().error("View count must be greater than zero");
     }
@@ -60,6 +59,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
     var viewEvent = new ProductEvent.ViewsRecorded(command.count(), command.idempotencyKey());
 
     if (newState.isAggregationDue(now, bucketSize)) {
+      logger.info("recordViews {}: toAdd:{}/current{}", entityId, command.count(), viewCounter);
       viewCounter = viewCounter + command.count();
       var signals = newState.toSignals();
       var aggEvent = new ProductEvent.SignalsAggregated(signals, now);
@@ -78,7 +78,6 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
   public record OrderCount(int orderCount) {}
 
   public Effect<OrderCount> recordOrder(RecordOrder command) {
-    logger.info("recordOrder {}: {}", entityId, orderCounter);
     if (currentState().isOrderKeyProcessed(command.idempotencyKey())) {
       return effects().reply(new OrderCount(currentState().currentOrderCount()));
     }
@@ -87,6 +86,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
     var orderEvent = new ProductEvent.OrderRecorded(command.idempotencyKey());
 
     if (newState.isAggregationDue(now, bucketSize)) {
+      logger.info("recordOrder {}: {}", entityId, orderCounter);
       orderCounter = orderCounter + 1;
       var signals = newState.toSignals();
       var aggEvent = new ProductEvent.SignalsAggregated(signals, now);

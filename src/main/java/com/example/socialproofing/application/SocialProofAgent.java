@@ -3,8 +3,6 @@ package com.example.socialproofing.application;
 import akka.javasdk.agent.Agent;
 import akka.javasdk.annotations.Component;
 import akka.javasdk.annotations.Description;
-import akka.javasdk.annotations.FunctionTool;
-import akka.javasdk.client.ComponentClient;
 import com.example.socialproofing.domain.ProductSignals;
 import com.example.socialproofing.domain.Strategy;
 import org.slf4j.Logger;
@@ -18,9 +16,6 @@ public class SocialProofAgent extends Agent {
   private static final String SYSTEM_MESSAGE = """
       You are a social proof copywriter for a retail website. Your job is to create short,
       compelling social proof messages that drive purchase urgency and validation.
-
-      You will receive activity signals for a product. Use the getProductDetails tool to look up
-      the product's name, category, and stock level before selecting a strategy.
 
       STRATEGIES (select the most effective one):
       - URGENCY: When views are high (50+) but orders are low. Example: "47 people are viewing this right now"
@@ -41,16 +36,7 @@ public class SocialProofAgent extends Agent {
       - Never fabricate numbers - use the actual signals provided
       - If stock is very low (<5) and there is any demand, ALWAYS prefer SCARCITY strategy
       - If activity is below threshold, return strategy NONE with an empty message
-
-      RESPONSE FORMAT (strictly JSON, no other text):
-      {"message": "your message here", "strategy": "URGENCY|VALIDATION|SCARCITY|TRENDING|NONE"}
       """;
-
-  private final ComponentClient componentClient;
-
-  public SocialProofAgent(ComponentClient componentClient) {
-    this.componentClient = componentClient;
-  }
 
   public record SocialProofResponse(
       @Description("The social proof message to display, empty string if strategy is NONE") String message,
@@ -67,8 +53,12 @@ public class SocialProofAgent extends Agent {
 
   public Effect<SocialProofResponse> generateMessage(ProductSignals signals) {
     var userMessage = String.format(
-        "Product '%s': %d views, %d orders, trend: %s (%.1fx vs previous period).",
+        "Product: '%s' (ID: %s), category: %s, stock level: %d. " +
+        "Signals: %d views, %d orders, trend: %s (%.1fx vs previous period).",
+        signals.productName(),
         signals.productId(),
+        signals.category(),
+        signals.stockLevel(),
         signals.viewCount(),
         signals.orderCount(),
         signals.trendDirection(),
@@ -77,23 +67,11 @@ public class SocialProofAgent extends Agent {
     return effects()
         .systemMessage(SYSTEM_MESSAGE)
         .userMessage(userMessage)
-        .responseAs(SocialProofResponse.class)
+        .responseConformsTo(SocialProofResponse.class)
         .onFailure(throwable -> {
           logger.error("Agent failed for product {}: {}", signals.productId(), throwable.getMessage(), throwable);
           return new SocialProofResponse("", "NONE");
         })
         .thenReply();
-  }
-
-  @FunctionTool(description = "Get product catalog details including name, category, and stock level for a given product ID")
-  private String getProductDetails(
-      @Description("The product ID to look up") String productId) {
-    logger.info("Getting product details for {}", productId);
-    var details = componentClient
-        .forEventSourcedEntity(productId)
-        .method(ProductEntity::getProductDetails)
-        .invoke();
-    return "name: %s, category: %s, stockLevel: %d".formatted(
-        details.name(), details.category(), details.stockLevel());
   }
 }

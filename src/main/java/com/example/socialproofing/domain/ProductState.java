@@ -71,6 +71,9 @@ public record ProductState(
   public ProductSignals toSignals() {
     return new ProductSignals(
         productId,
+        name,
+        category,
+        stockLevel,
         currentViewCount,
         currentOrderCount,
         trendDirection(),

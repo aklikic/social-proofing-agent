@@ -37,7 +37,7 @@ class SocialProofAgentTest extends TestKitSupport {
         "47 people are viewing this right now", "URGENCY");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
-    var signals = new ProductSignals("ps6-console", 47, 2, TrendDirection.STABLE, 1.0);
+    var signals = new ProductSignals("ps6-console", "PlayStation 6", "Electronics & Tech", 3, 47, 2, TrendDirection.STABLE, 1.0);
     var result = componentClient
         .forAgent()
         .inSession("test-urgency")
@@ -54,7 +54,7 @@ class SocialProofAgentTest extends TestKitSupport {
         "Bought 15 times today", "VALIDATION");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
-    var signals = new ProductSignals("lego-starwars", 8, 15, TrendDirection.STABLE, 1.0);
+    var signals = new ProductSignals("lego-starwars", "LEGO Star Wars Set", "Toys", 15, 8, 15, TrendDirection.STABLE, 1.0);
     var result = componentClient
         .forAgent()
         .inSession("test-validation")
@@ -70,7 +70,7 @@ class SocialProofAgentTest extends TestKitSupport {
         "Only 3 left - selling fast!", "SCARCITY");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
-    var signals = new ProductSignals("ps6-console", 30, 10, TrendDirection.UP, 2.0);
+    var signals = new ProductSignals("ps6-console", "PlayStation 6", "Electronics & Tech", 3, 30, 10, TrendDirection.UP, 2.0);
     var result = componentClient
         .forAgent()
         .inSession("test-scarcity")
@@ -86,7 +86,7 @@ class SocialProofAgentTest extends TestKitSupport {
         "3x more popular than yesterday", "TRENDING");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
-    var signals = new ProductSignals("bbq-weber", 60, 5, TrendDirection.UP, 3.5);
+    var signals = new ProductSignals("bbq-weber", "Weber Spirit BBQ", "Home & Garden", 18, 60, 5, TrendDirection.UP, 3.5);
     var result = componentClient
         .forAgent()
         .inSession("test-trending")
@@ -101,7 +101,7 @@ class SocialProofAgentTest extends TestKitSupport {
     var response = new SocialProofAgent.SocialProofResponse("", "NONE");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
-    var signals = new ProductSignals("paint-dulux", 1, 0, TrendDirection.STABLE, 1.0);
+    var signals = new ProductSignals("paint-dulux", "Dulux White Paint 5L", "Home & Garden", 100, 1, 0, TrendDirection.STABLE, 1.0);
     var result = componentClient
         .forAgent()
         .inSession("test-suppress")
