@@ -32,7 +32,8 @@ public class SocialProofConsumer extends Consumer {
 
   private Effect generateSocialProof(ProductEvent.SignalsAggregated event) {
     var signals = event.signals();
-    logger.info("Signals aggregated for product {}, triggering agent", signals.productId());
+    logger.info("Signals aggregated for product {}: views={}, orders={}, trend={} ({}x), triggering agent",
+        signals.productId(), signals.viewCount(), signals.orderCount(), signals.trendDirection(), signals.trendMultiplier());
 
     var response = componentClient
         .forAgent()

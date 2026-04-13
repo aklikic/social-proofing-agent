@@ -23,7 +23,7 @@ public class SocialProofAgent extends Agent {
       - VALIDATION: When orders are high (15+) but views are moderate. Example: "Bought 12 times in the last hour"
       - SCARCITY: When stock is low (<5) and there is demand. Example: "Only 3 left - selling fast!"
       - TRENDING: When current activity is 3x+ the previous period. Example: "3x more popular than yesterday"
-      - NONE: When activity is too low to show social proof (fewer than 3 views and 0 orders)
+      - NONE: Only when there are 0 views and 0 orders (no activity at all)
 
       TONE BY CATEGORY:
       - Electronics & Tech: Professional, specification-focused
@@ -50,7 +50,7 @@ public class SocialProofAgent extends Agent {
   public Effect<SocialProofResponse> generateMessage(ProductSignals signals) {
     var userMessage = String.format(
         "Generate a social proof message for product '%s'. " +
-        "Current signals: %d views in the last 30 minutes, %d orders in the last 24 hours, " +
+        "Current signals: %d views, %d orders, " +
         "trend: %s (%.1fx vs previous period).",
         signals.productId(),
         signals.viewCount(),
