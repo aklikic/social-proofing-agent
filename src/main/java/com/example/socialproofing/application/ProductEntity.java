@@ -6,6 +6,8 @@ import akka.javasdk.eventsourcedentity.EventSourcedEntity;
 import akka.javasdk.eventsourcedentity.EventSourcedEntityContext;
 import com.example.socialproofing.domain.*;
 import com.typesafe.config.Config;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -13,9 +15,13 @@ import java.time.Instant;
 @Component(id = "product")
 public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent> {
 
+  private static final Logger logger = LoggerFactory.getLogger(ProductEntity.class);
+
   private final String entityId;
   private final Duration bucketSize;
 
+  private int viewCounter = 0;
+  private int orderCounter = 0;
   public ProductEntity(EventSourcedEntityContext context, Config config) {
     this.entityId = context.entityId();
     this.bucketSize = config.getDuration("social-proofing.bucket-size");
@@ -42,6 +48,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
   public record ViewCount(int viewCount) {}
 
   public Effect<ViewCount> recordViews(RecordViews command) {
+    logger.info("recordViews {}: toAdd:{}/current{}", entityId, command.count(), viewCounter);
     if (command.count() <= 0) {
       return effects().error("View count must be greater than zero");
     }
@@ -53,6 +60,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
     var viewEvent = new ProductEvent.ViewsRecorded(command.count(), command.idempotencyKey());
 
     if (newState.isAggregationDue(now, bucketSize)) {
+      viewCounter = viewCounter + command.count();
       var signals = newState.toSignals();
       var aggEvent = new ProductEvent.SignalsAggregated(signals, now);
       return effects()
@@ -70,6 +78,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
   public record OrderCount(int orderCount) {}
 
   public Effect<OrderCount> recordOrder(RecordOrder command) {
+    logger.info("recordOrder {}: {}", entityId, orderCounter);
     if (currentState().isOrderKeyProcessed(command.idempotencyKey())) {
       return effects().reply(new OrderCount(currentState().currentOrderCount()));
     }
@@ -78,6 +87,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
     var orderEvent = new ProductEvent.OrderRecorded(command.idempotencyKey());
 
     if (newState.isAggregationDue(now, bucketSize)) {
+      orderCounter = orderCounter + 1;
       var signals = newState.toSignals();
       var aggEvent = new ProductEvent.SignalsAggregated(signals, now);
       return effects()

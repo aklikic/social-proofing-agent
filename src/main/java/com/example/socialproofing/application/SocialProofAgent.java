@@ -86,11 +86,14 @@ public class SocialProofAgent extends Agent {
   }
 
   @FunctionTool(description = "Get product catalog details including name, category, and stock level for a given product ID")
-  private ProductEntity.ProductDetails getProductDetails(
+  private String getProductDetails(
       @Description("The product ID to look up") String productId) {
-    return componentClient
+    logger.info("Getting product details for {}", productId);
+    var details = componentClient
         .forEventSourcedEntity(productId)
         .method(ProductEntity::getProductDetails)
         .invoke();
+    return "name: %s, category: %s, stockLevel: %d".formatted(
+        details.name(), details.category(), details.stockLevel());
   }
 }
