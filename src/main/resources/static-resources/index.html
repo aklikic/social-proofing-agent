@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Proofing Agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Social Proofing Agent</h1>
+    <p>AI-powered social proof messages for retail</p>
+  </header>
+
+  <div class="main-content">
+    <!-- Social Proof Grid (main view) -->
+    <section id="social-proof-section">
+      <div class="status-bar">
+        <span id="connection-status" class="status-dot disconnected"></span>
+        <span id="connection-label">Connecting...</span>
+        <span id="product-count"></span>
+      </div>
+      <div id="product-grid" class="product-grid"></div>
+    </section>
+
+    <!-- Administration (collapsible) -->
+    <details class="admin-panel">
+      <summary>Administration</summary>
+      <div class="admin-content">
+        <div class="admin-section">
+          <h3>Products</h3>
+          <div class="preset-bar">
+            <label>Quick Add:
+              <select id="product-preset">
+                <option value="">— Custom —</option>
+                <option value="ps6-console|PlayStation 6|Electronics & Tech|3">PlayStation 6 (Electronics, stock: 3)</option>
+                <option value="lego-starwars|LEGO Star Wars Set|Toys|15">LEGO Star Wars Set (Toys, stock: 15)</option>
+                <option value="bbq-weber|Weber Spirit BBQ|Home & Garden|18">Weber Spirit BBQ (Home & Garden, stock: 18)</option>
+              </select>
+            </label>
+            <button type="button" id="add-all-presets-btn">Add All 3</button>
+          </div>
+          <form id="product-form">
+            <label>Product ID
+              <input type="text" id="product-id" required placeholder="e.g. ps6-console">
+            </label>
+            <label>Name
+              <input type="text" id="product-name" required placeholder="e.g. PlayStation 6">
+            </label>
+            <label>Category
+              <select id="product-category">
+                <option value="Electronics & Tech">Electronics & Tech</option>
+                <option value="Home & Garden">Home & Garden</option>
+                <option value="Toys">Toys</option>
+              </select>
+            </label>
+            <label>Stock Level
+              <input type="number" id="product-stock" required min="0" value="10">
+            </label>
+            <button type="submit">Save Product</button>
+          </form>
+          <div id="product-result" class="result"></div>
+        </div>
+
+        <div class="admin-section">
+          <h3>Ingestion</h3>
+          <form id="ingestion-form">
+            <label>Product
+              <select id="ingest-product-id">
+                <option value="">Loading products...</option>
+              </select>
+            </label>
+            <div class="ingestion-controls">
+              <div class="control-group">
+                <label>Views
+                  <input type="number" id="ingest-view-count" min="1" value="50">
+                </label>
+                <button type="button" id="send-views-btn">Send Views</button>
+              </div>
+              <div class="control-group">
+                <button type="button" id="send-order-btn">Send Order</button>
+              </div>
+            </div>
+          </form>
+          <div id="ingestion-result" class="result"></div>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <script>
+    const CATEGORY_ICONS = {
+      'Electronics & Tech': '🎮',
+      'Home & Garden': '🏡',
+      'Toys': '🧸'
+    };
+
+    // SSE streaming
+    const grid = document.getElementById('product-grid');
+    const statusDot = document.getElementById('connection-status');
+    const statusLabel = document.getElementById('connection-label');
+    const productCount = document.getElementById('product-count');
+    const products = new Map();
+
+    function renderGrid() {
+      const sorted = [...products.values()].sort((a, b) => a.productId.localeCompare(b.productId));
+      productCount.textContent = sorted.length + ' product' + (sorted.length !== 1 ? 's' : '');
+      grid.innerHTML = sorted.map(p => {
+        const strategy = (p.strategy || 'NONE').toLowerCase();
+        const message = p.message || '';
+        const icon = CATEGORY_ICONS[p.category] || '📦';
+        return `
+          <div class="product-card">
+            <div class="product-image">
+              <span class="category-icon">${icon}</span>
+              ${message ? `<div class="social-proof-banner strategy-${strategy}">${message}</div>` : ''}
+            </div>
+            <div class="product-info">
+              <h3>${p.name || p.productId}</h3>
+              <div class="product-category">${p.category || 'Uncategorized'}</div>
+              <div class="product-stats">
+                <span>👁 ${p.viewCount || 0}</span>
+                <span>🛒 ${p.orderCount || 0}</span>
+                <span>📦 ${p.stockLevel || 0}</span>
+                <span class="strategy-tag ${strategy}">${strategy}</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function connectSSE() {
+      statusDot.className = 'status-dot connecting';
+      statusLabel.textContent = 'Connecting...';
+      const source = new EventSource('/social-proof/stream');
+      source.onopen = () => { statusDot.className = 'status-dot connected'; statusLabel.textContent = 'Live'; };
+      source.onmessage = (event) => { products.set(JSON.parse(event.data).productId, JSON.parse(event.data)); renderGrid(); };
+      source.onerror = () => { statusDot.className = 'status-dot disconnected'; statusLabel.textContent = 'Reconnecting...'; };
+    }
+
+    fetch('/social-proof/products').then(r => r.json()).then(data => {
+      (data.products || []).forEach(p => products.set(p.productId, p));
+      renderGrid();
+      connectSSE();
+    }).catch(() => connectSSE());
+
+    // Load ingestion products when admin panel is opened
+    document.querySelector('.admin-panel').addEventListener('toggle', (e) => {
+      if (e.target.open) loadIngestionProducts();
+    });
+
+    // --- Products ---
+    document.getElementById('product-preset').addEventListener('change', (e) => {
+      if (!e.target.value) return;
+      const [id, name, category, stock] = e.target.value.split('|');
+      document.getElementById('product-id').value = id;
+      document.getElementById('product-name').value = name;
+      document.getElementById('product-category').value = category;
+      document.getElementById('product-stock').value = stock;
+    });
+
+    async function saveProduct(id, name, category, stockLevel) {
+      return fetch(`/products/${id}`, {
+        method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name, category, stockLevel})
+      }).then(r => r.json());
+    }
+
+    document.getElementById('add-all-presets-btn').addEventListener('click', async () => {
+      const presets = [
+        {id: 'ps6-console', name: 'PlayStation 6', category: 'Electronics & Tech', stockLevel: 3},
+        {id: 'lego-starwars', name: 'LEGO Star Wars Set', category: 'Toys', stockLevel: 15},
+        {id: 'bbq-weber', name: 'Weber Spirit BBQ', category: 'Home & Garden', stockLevel: 18}
+      ];
+      for (const p of presets) await saveProduct(p.id, p.name, p.category, p.stockLevel);
+      document.getElementById('product-result').textContent = 'Added: ' + presets.map(p => p.id).join(', ');
+    });
+
+    document.getElementById('product-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const result = await saveProduct(
+        document.getElementById('product-id').value,
+        document.getElementById('product-name').value,
+        document.getElementById('product-category').value,
+        parseInt(document.getElementById('product-stock').value)
+      );
+      document.getElementById('product-result').textContent = `Saved: ${result.productId} (${result.category})`;
+    });
+
+    // --- Ingestion ---
+    async function loadIngestionProducts() {
+      const select = document.getElementById('ingest-product-id');
+      try {
+        const data = await fetch('/social-proof/products').then(r => r.json());
+        const items = data.products || [];
+        select.innerHTML = items.length === 0
+          ? '<option value="">No products — add some first</option>'
+          : items.sort((a, b) => a.productId.localeCompare(b.productId))
+              .map(p => `<option value="${p.productId}">${p.name || p.productId} (${p.category || ''})</option>`).join('');
+      } catch { select.innerHTML = '<option value="">Failed to load</option>'; }
+    }
+
+    document.getElementById('send-views-btn').addEventListener('click', async () => {
+      const id = document.getElementById('ingest-product-id').value;
+      if (!id) return;
+      const result = await fetch(`/ingestion/${id}/views`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({count: parseInt(document.getElementById('ingest-view-count').value)})
+      }).then(r => r.json());
+      document.getElementById('ingestion-result').textContent = `Views recorded for ${id}. Total: ${result.viewCount}`;
+    });
+
+    document.getElementById('send-order-btn').addEventListener('click', async () => {
+      const id = document.getElementById('ingest-product-id').value;
+      if (!id) return;
+      const result = await fetch(`/ingestion/${id}/orders`, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({})
+      }).then(r => r.json());
+      document.getElementById('ingestion-result').textContent = `Order recorded for ${id}. Total: ${result.orderCount}`;
+    });
+  </script>
+</body>
+</html>
