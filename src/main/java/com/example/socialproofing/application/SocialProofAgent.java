@@ -36,7 +36,15 @@ public class SocialProofAgent extends Agent {
 
   public record SocialProofResponse(
       @Description("The social proof message to display, empty string if strategy is NONE") String message,
-      @Description("The strategy selected: URGENCY, VALIDATION, SCARCITY, TRENDING, or NONE") Strategy strategy) {
+      @Description("The strategy selected: URGENCY, VALIDATION, SCARCITY, TRENDING, or NONE") String strategy) {
+
+    public Strategy strategyEnum() {
+      try {
+        return Strategy.valueOf(strategy);
+      } catch (Exception e) {
+        return Strategy.NONE;
+      }
+    }
   }
 
   public Effect<SocialProofResponse> generateMessage(ProductSignals signals) {
@@ -54,7 +62,7 @@ public class SocialProofAgent extends Agent {
         .responseConformsTo(SocialProofResponse.class)
         .onFailure(throwable -> {
           logger.error("Agent failed for product {}: {}", signals.productId(), throwable.getMessage(), throwable);
-          return new SocialProofResponse("", Strategy.NONE);
+          return new SocialProofResponse("", "NONE");
         })
         .thenReply();
   }

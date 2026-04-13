@@ -36,7 +36,7 @@ class SocialProofEndpointIntegrationTest extends TestKitSupport {
   @Test
   void shouldReturnCachedSocialProofAfterIngestion() throws InterruptedException {
     var mockResponse = new SocialProofAgent.SocialProofResponse(
-        "47 people are viewing this right now", Strategy.URGENCY);
+        "47 people are viewing this right now", "URGENCY");
     agentModel.fixedResponse(JsonSupport.encodeToString(mockResponse));
 
     // Setup product
@@ -83,7 +83,7 @@ class SocialProofEndpointIntegrationTest extends TestKitSupport {
   @Test
   void shouldListProductsViaView() throws InterruptedException {
     var mockResponse = new SocialProofAgent.SocialProofResponse(
-        "Bought 5 times today", Strategy.VALIDATION);
+        "Bought 5 times today", "VALIDATION");
     agentModel.fixedResponse(JsonSupport.encodeToString(mockResponse));
 
     // Setup product

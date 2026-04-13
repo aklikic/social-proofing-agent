@@ -41,13 +41,14 @@ public class SocialProofConsumer extends Consumer {
         .method(SocialProofAgent::generateMessage)
         .invoke(signals);
 
-    logger.info("Agent returned strategy={} for product {}", response.strategy(), signals.productId());
+    var strategy = response.strategyEnum();
+    logger.info("Agent returned strategy={} message='{}' for product {}", strategy, response.message(), signals.productId());
 
-    if (response.strategy() != Strategy.NONE) {
+    if (strategy != Strategy.NONE) {
       componentClient
           .forEventSourcedEntity(signals.productId())
           .method(ProductEntity::cacheSocialProof)
-          .invoke(new ProductEntity.CacheSocialProof(response.message(), response.strategy()));
+          .invoke(new ProductEntity.CacheSocialProof(response.message(), strategy));
     }
 
     return effects().done();

@@ -5,7 +5,7 @@ import akka.javasdk.testkit.TestKitSupport;
 import akka.javasdk.testkit.TestModelProvider;
 import akka.javasdk.JsonSupport;
 import com.example.socialproofing.domain.ProductSignals;
-import com.example.socialproofing.domain.Strategy;
+
 import com.example.socialproofing.domain.TrendDirection;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +34,7 @@ class SocialProofAgentTest extends TestKitSupport {
   @Test
   void shouldSelectUrgencyForHighViewsLowOrders() {
     var response = new SocialProofAgent.SocialProofResponse(
-        "47 people are viewing this right now", Strategy.URGENCY);
+        "47 people are viewing this right now", "URGENCY");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
     var signals = new ProductSignals("ps6-console", 47, 2, TrendDirection.STABLE, 1.0);
@@ -44,14 +44,14 @@ class SocialProofAgentTest extends TestKitSupport {
         .method(SocialProofAgent::generateMessage)
         .invoke(signals);
 
-    assertThat(result.strategy()).isEqualTo(Strategy.URGENCY);
+    assertThat(result.strategy()).isEqualTo("URGENCY");
     assertThat(result.message()).contains("47");
   }
 
   @Test
   void shouldSelectValidationForHighOrdersLowViews() {
     var response = new SocialProofAgent.SocialProofResponse(
-        "Bought 15 times today", Strategy.VALIDATION);
+        "Bought 15 times today", "VALIDATION");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
     var signals = new ProductSignals("lego-starwars", 8, 15, TrendDirection.STABLE, 1.0);
@@ -61,13 +61,13 @@ class SocialProofAgentTest extends TestKitSupport {
         .method(SocialProofAgent::generateMessage)
         .invoke(signals);
 
-    assertThat(result.strategy()).isEqualTo(Strategy.VALIDATION);
+    assertThat(result.strategy()).isEqualTo("VALIDATION");
   }
 
   @Test
   void shouldSelectScarcityForLowStock() {
     var response = new SocialProofAgent.SocialProofResponse(
-        "Only 3 left - selling fast!", Strategy.SCARCITY);
+        "Only 3 left - selling fast!", "SCARCITY");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
     var signals = new ProductSignals("ps6-console", 30, 10, TrendDirection.UP, 2.0);
@@ -77,13 +77,13 @@ class SocialProofAgentTest extends TestKitSupport {
         .method(SocialProofAgent::generateMessage)
         .invoke(signals);
 
-    assertThat(result.strategy()).isEqualTo(Strategy.SCARCITY);
+    assertThat(result.strategy()).isEqualTo("SCARCITY");
   }
 
   @Test
   void shouldSelectTrendingForHighMultiplier() {
     var response = new SocialProofAgent.SocialProofResponse(
-        "3x more popular than yesterday", Strategy.TRENDING);
+        "3x more popular than yesterday", "TRENDING");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
     var signals = new ProductSignals("bbq-weber", 60, 5, TrendDirection.UP, 3.5);
@@ -93,12 +93,12 @@ class SocialProofAgentTest extends TestKitSupport {
         .method(SocialProofAgent::generateMessage)
         .invoke(signals);
 
-    assertThat(result.strategy()).isEqualTo(Strategy.TRENDING);
+    assertThat(result.strategy()).isEqualTo("TRENDING");
   }
 
   @Test
   void shouldSuppressForLowActivity() {
-    var response = new SocialProofAgent.SocialProofResponse("", Strategy.NONE);
+    var response = new SocialProofAgent.SocialProofResponse("", "NONE");
     agentModel.fixedResponse(JsonSupport.encodeToString(response));
 
     var signals = new ProductSignals("paint-dulux", 1, 0, TrendDirection.STABLE, 1.0);
@@ -108,7 +108,7 @@ class SocialProofAgentTest extends TestKitSupport {
         .method(SocialProofAgent::generateMessage)
         .invoke(signals);
 
-    assertThat(result.strategy()).isEqualTo(Strategy.NONE);
+    assertThat(result.strategy()).isEqualTo("NONE");
     assertThat(result.message()).isEmpty();
   }
 }
