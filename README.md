@@ -128,8 +128,8 @@ mvn gatling:test -DbaseUrl=https://your-service.akka.app
 | Key | Default | Description |
 |-----|---------|-------------|
 | `GOOGLE_AI_GEMINI_API_KEY` | — | Google Gemini API key (env var) |
-| `social-proofing.bucket-size` | `15s` | Aggregation period — counters rotate and agent triggers after this interval |
-| `social-proofing.min-views` | `3` | Minimum view count before social proof is shown |
+| `social-proofing.bucket-size` | `10s` | Aggregation period — counters rotate and agent triggers after this interval |
+| `social-proofing.min-views` | `1` | Minimum view count before social proof is shown |
 | `social-proofing.min-orders` | `0` | Minimum order count before social proof is shown |
 
 ## Architecture
