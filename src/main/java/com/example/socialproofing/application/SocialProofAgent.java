@@ -3,6 +3,8 @@ package com.example.socialproofing.application;
 import akka.javasdk.agent.Agent;
 import akka.javasdk.annotations.Component;
 import akka.javasdk.annotations.Description;
+import akka.javasdk.annotations.FunctionTool;
+import akka.javasdk.client.ComponentClient;
 import com.example.socialproofing.domain.ProductSignals;
 import com.example.socialproofing.domain.Strategy;
 import org.slf4j.Logger;
@@ -44,6 +46,12 @@ public class SocialProofAgent extends Agent {
       {"message": "your message here", "strategy": "URGENCY|VALIDATION|SCARCITY|TRENDING|NONE"}
       """;
 
+  private final ComponentClient componentClient;
+
+  public SocialProofAgent(ComponentClient componentClient) {
+    this.componentClient = componentClient;
+  }
+
   public record SocialProofResponse(
       @Description("The social proof message to display, empty string if strategy is NONE") String message,
       @Description("The strategy selected: URGENCY, VALIDATION, SCARCITY, TRENDING, or NONE") String strategy) {
@@ -68,7 +76,6 @@ public class SocialProofAgent extends Agent {
 
     return effects()
         .systemMessage(SYSTEM_MESSAGE)
-        .tools(ProductEntity.class)
         .userMessage(userMessage)
         .responseAs(SocialProofResponse.class)
         .onFailure(throwable -> {
@@ -76,5 +83,14 @@ public class SocialProofAgent extends Agent {
           return new SocialProofResponse("", "NONE");
         })
         .thenReply();
+  }
+
+  @FunctionTool(description = "Get product catalog details including name, category, and stock level for a given product ID")
+  private ProductEntity.ProductDetails getProductDetails(
+      @Description("The product ID to look up") String productId) {
+    return componentClient
+        .forEventSourcedEntity(productId)
+        .method(ProductEntity::getProductDetails)
+        .invoke();
   }
 }

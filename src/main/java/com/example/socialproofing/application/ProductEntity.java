@@ -2,7 +2,6 @@ package com.example.socialproofing.application;
 
 import akka.Done;
 import akka.javasdk.annotations.Component;
-import akka.javasdk.annotations.FunctionTool;
 import akka.javasdk.eventsourcedentity.EventSourcedEntity;
 import akka.javasdk.eventsourcedentity.EventSourcedEntityContext;
 import com.example.socialproofing.domain.*;
@@ -93,7 +92,6 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
 
   public record ProductDetails(String productId, String name, String category, int stockLevel) {}
 
-  @FunctionTool(description = "Get product catalog details including name, category, and stock level for a given product ID")
   public ReadOnlyEffect<ProductDetails> getProductDetails() {
     var state = currentState();
     return effects().reply(new ProductDetails(state.productId(), state.name(), state.category(), state.stockLevel()));
