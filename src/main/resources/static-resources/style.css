@@ -42,15 +42,18 @@ body { padding: 0; }
   overflow: hidden;
 }
 .admin-panel summary {
-  padding: .75rem 1.25rem;
-  font-weight: 600;
-  font-size: .9rem;
+  padding: .5rem .75rem;
+  font-size: 1.1rem;
   cursor: pointer;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--divider);
+  background: none;
+  border: none;
+  color: #bbb;
   user-select: none;
+  list-style: none;
+  width: fit-content;
 }
-.admin-panel summary:hover { background: var(--surface-3); }
+.admin-panel summary::-webkit-details-marker { display: none; }
+.admin-panel summary:hover { color: #888; }
 .admin-panel[open] summary { border-bottom: 1px solid var(--divider); }
 .admin-content {
   display: grid;
