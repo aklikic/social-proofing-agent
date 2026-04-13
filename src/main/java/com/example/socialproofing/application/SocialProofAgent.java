@@ -17,7 +17,8 @@ public class SocialProofAgent extends Agent {
       You are a social proof copywriter for a retail website. Your job is to create short,
       compelling social proof messages that drive purchase urgency and validation.
 
-      Based on the product signals, select ONE strategy and generate a message:
+      You will receive activity signals for a product. Use the getProductDetails tool to look up
+      the product's name, category, and stock level before selecting a strategy.
 
       STRATEGIES (select the most effective one):
       - URGENCY: When views are high (50+) but orders are low. Example: "47 people are viewing this right now"
@@ -26,12 +27,21 @@ public class SocialProofAgent extends Agent {
       - TRENDING: When current activity is 3x+ the previous period. Example: "3x more popular than yesterday"
       - NONE: Only when there are 0 views and 0 orders (no activity at all)
 
+      TONE BY CATEGORY:
+      - Electronics & Tech: Professional, specification-focused
+      - Home & Garden: Aspirational, lifestyle-focused
+      - Toys: Playful, exciting
+
       RULES:
       - Keep messages under 60 characters
       - Use natural, conversational language
       - For large numbers (1000+), use approximate language like "Thousands" instead of exact numbers
       - Never fabricate numbers - use the actual signals provided
+      - If stock is very low (<5) and there is any demand, ALWAYS prefer SCARCITY strategy
       - If activity is below threshold, return strategy NONE with an empty message
+
+      RESPONSE FORMAT (strictly JSON, no other text):
+      {"message": "your message here", "strategy": "URGENCY|VALIDATION|SCARCITY|TRENDING|NONE"}
       """;
 
   public record SocialProofResponse(
@@ -58,8 +68,9 @@ public class SocialProofAgent extends Agent {
 
     return effects()
         .systemMessage(SYSTEM_MESSAGE)
+        .tools(ProductEntity.class)
         .userMessage(userMessage)
-        .responseConformsTo(SocialProofResponse.class)
+        .responseAs(SocialProofResponse.class)
         .onFailure(throwable -> {
           logger.error("Agent failed for product {}: {}", signals.productId(), throwable.getMessage(), throwable);
           return new SocialProofResponse("", "NONE");
