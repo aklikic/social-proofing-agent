@@ -103,6 +103,26 @@ curl http://localhost:9000/social-proof/stream
 
 Open http://localhost:9000/ in a browser. The main view shows a product grid with live social proof messages updated via SSE. Click the gear icon to access administration (add products, send events).
 
+### Traffic Simulation (Gatling)
+
+Generate realistic traffic across 12 demo products with varying profiles (hot, medium, cold). Requires the service to be running.
+
+```bash
+# Start the service first, then in a separate terminal:
+mvn gatling:test
+```
+
+The simulation runs three phases:
+1. **Warm-up** — creates 12 products via PUT and sends an initial burst of views/orders
+2. **Steady state** — continuous traffic at ~10 events/sec for 60 seconds
+3. **Peak burst** — simulates a product launch (PS6 goes viral)
+
+To target a deployed service instead of localhost:
+
+```bash
+mvn gatling:test -DbaseUrl=https://your-service.akka.app
+```
+
 ### Configuration
 
 | Key | Default | Description |
