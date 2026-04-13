@@ -86,6 +86,7 @@ public class SocialProofSimulation extends Simulation {
           exec(
               http("POST Order #{productId}")
                   .post("/ingestion/#{productId}/orders")
+                  .body(StringBody("{}"))
                   .check(status().is(200))
           )
       );
@@ -103,6 +104,7 @@ public class SocialProofSimulation extends Simulation {
       .exec(
           http("POST Peak Order ps6-console")
               .post("/ingestion/ps6-console/orders")
+              .body(StringBody("{}"))
               .check(status().is(200))
       );
 
