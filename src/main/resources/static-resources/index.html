@@ -200,14 +200,8 @@
     async function loadIngestionProducts() {
       const select = document.getElementById('ingest-product-id');
       try {
-        const items = [];
-        var pageToken = '';
-        do {
-          var url = '/social-proof/products' + (pageToken ? '?pageToken=' + encodeURIComponent(pageToken) : '');
-          var data = await fetch(url).then(r => r.json());
-          items.push(...(data.products || []));
-          pageToken = data.nextPageToken || '';
-        } while (pageToken);
+        var data = await fetch('/social-proof/products').then(r => r.json());
+        var items = data.products || [];
         select.innerHTML = items.length === 0
           ? '<option value="">No products — add some first</option>'
           : items.sort((a, b) => a.productId.localeCompare(b.productId))
