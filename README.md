@@ -125,26 +125,36 @@ mvn gatling:test -DbaseUrl=https://your-service.akka.app
 
 ### Load Testing (Throughput Validation)
 
-Validates throughput requirements with individual view events (count=1) at high rates:
+Validates throughput requirements with individual view events (count=1) at high rates. Use the stub model provider to avoid LLM rate limits and costs:
 
 ```bash
+# Start service with stub model (no LLM calls)
+MODEL_PROVIDER=stub mvn compile exec:java
+
+# Run load test (in separate terminal)
 mvn gatling:test -Dgatling.simulationClass=com.example.socialproofing.simulation.LoadTestSimulation
 ```
 
 Phases:
-1. **Setup** — creates 100 products (configurable via `-DproductCount=1000`)
-2. **Sustained write** — 500 req/sec for 30 seconds (TR-001)
-3. **Peak write burst** — ramps to 50,000 req/sec for 10 seconds (TR-002)
-4. **Sustained read** — 700 req/sec for 30 seconds (TR-003)
-5. **Peak read** — ramps to 7,000 req/sec for 10 seconds (TR-004)
+1. **Setup** — creates 100 products
+2. **Sustained write** — 500 req/sec for 30 seconds
+3. **Peak write burst** — ramps to 5,000 req/sec for 10 seconds
+4. **Sustained read** — 700 req/sec for 30 seconds
+5. **Peak read** — ramps to 3,000 req/sec for 10 seconds
 
-Assertions: p95 < 500ms, >99% success rate. In-memory throttling (`persist-interval`) keeps journal writes bounded regardless of ingestion rate.
-
-For load testing, use the stub model provider to avoid LLM rate limits and costs:
+All rates are configurable via `-D` params for scaling up on cloud:
 
 ```bash
-MODEL_PROVIDER=stub mvn compile exec:java
+mvn gatling:test -Dgatling.simulationClass=com.example.socialproofing.simulation.LoadTestSimulation \
+  -DbaseUrl=https://your-service.akka.app \
+  -DproductCount=1000 \
+  -DwriteRate=500 \
+  -DpeakWriteRate=50000 \
+  -DreadRate=700 \
+  -DpeakReadRate=7000
 ```
+
+Assertions: p95 < 500ms, >99% success rate. In-memory throttling (`PERSIST_INTERVAL`) keeps journal writes bounded regardless of ingestion rate.
 
 ### Configuration
 
