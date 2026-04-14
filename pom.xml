@@ -11,6 +11,9 @@
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
     <name>social-proofing-agent</name>
+    <properties>
+        <gatling.simulationClass>com.example.socialproofing.simulation.SocialProofSimulation</gatling.simulationClass>
+    </properties>
     <dependencies>
         <!-- Gatling for load testing / traffic simulation -->
         <dependency>
@@ -27,7 +30,7 @@
                 <artifactId>gatling-maven-plugin</artifactId>
                 <version>4.16.2</version>
                 <configuration>
-                    <simulationClass>com.example.socialproofing.simulation.SocialProofSimulation</simulationClass>
+                    <simulationClass>${gatling.simulationClass}</simulationClass>
                 </configuration>
             </plugin>
         </plugins>
