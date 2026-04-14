@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -12,8 +13,8 @@ class ProductStateTest {
   @Test
   void shouldAccumulateViewCount() {
     var state = ProductState.empty("p1")
-        .addViews(30, "k1")
-        .addViews(17, "k2");
+        .addViews(30, List.of("k1"))
+        .addViews(17, List.of("k2"));
 
     assertThat(state.currentViewCount()).isEqualTo(47);
   }
@@ -21,9 +22,7 @@ class ProductStateTest {
   @Test
   void shouldAccumulateOrderCount() {
     var state = ProductState.empty("p1")
-        .addOrder("o1")
-        .addOrder("o2")
-        .addOrder("o3");
+        .addOrders(3, List.of("o1", "o2", "o3"));
 
     assertThat(state.currentOrderCount()).isEqualTo(3);
   }
@@ -32,9 +31,8 @@ class ProductStateTest {
   void shouldRotateCountersOnAggregation() {
     var now = Instant.now();
     var state = ProductState.empty("p1")
-        .addViews(50, "k1")
-        .addOrder("o1")
-        .addOrder("o2")
+        .addViews(50, List.of("k1"))
+        .addOrders(2, List.of("o1", "o2"))
         .rotateCounters(now);
 
     assertThat(state.currentViewCount()).isEqualTo(0);
@@ -47,9 +45,9 @@ class ProductStateTest {
   @Test
   void shouldCalculateTrendDirectionUp() {
     var state = ProductState.empty("p1")
-        .addViews(10, "k1")
+        .addViews(10, List.of("k1"))
         .rotateCounters(Instant.now())
-        .addViews(50, "k2");
+        .addViews(50, List.of("k2"));
 
     assertThat(state.trendDirection()).isEqualTo(TrendDirection.UP);
     assertThat(state.trendMultiplier()).isEqualTo(5.0);
@@ -58,9 +56,9 @@ class ProductStateTest {
   @Test
   void shouldCalculateTrendDirectionDown() {
     var state = ProductState.empty("p1")
-        .addViews(50, "k1")
+        .addViews(50, List.of("k1"))
         .rotateCounters(Instant.now())
-        .addViews(10, "k2");
+        .addViews(10, List.of("k2"));
 
     assertThat(state.trendDirection()).isEqualTo(TrendDirection.DOWN);
   }
@@ -68,9 +66,9 @@ class ProductStateTest {
   @Test
   void shouldCalculateTrendDirectionStable() {
     var state = ProductState.empty("p1")
-        .addViews(20, "k1")
+        .addViews(20, List.of("k1"))
         .rotateCounters(Instant.now())
-        .addViews(20, "k2");
+        .addViews(20, List.of("k2"));
 
     assertThat(state.trendDirection()).isEqualTo(TrendDirection.STABLE);
   }
@@ -78,7 +76,7 @@ class ProductStateTest {
   @Test
   void shouldHandleZeroPreviousInTrendMultiplier() {
     var state = ProductState.empty("p1")
-        .addViews(50, "k1");
+        .addViews(50, List.of("k1"));
 
     assertThat(state.trendMultiplier()).isEqualTo(50.0);
   }
@@ -86,7 +84,7 @@ class ProductStateTest {
   @Test
   void shouldSuppressWhenBelowThreshold() {
     var state = ProductState.empty("p1")
-        .addViews(2, "k1");
+        .addViews(2, List.of("k1"));
 
     assertThat(state.shouldSuppress(3, 0)).isTrue();
   }
@@ -94,7 +92,7 @@ class ProductStateTest {
   @Test
   void shouldNotSuppressWhenAboveViewThreshold() {
     var state = ProductState.empty("p1")
-        .addViews(10, "k1");
+        .addViews(10, List.of("k1"));
 
     assertThat(state.shouldSuppress(3, 0)).isFalse();
   }
@@ -102,8 +100,8 @@ class ProductStateTest {
   @Test
   void shouldNotSuppressWhenHasOrders() {
     var state = ProductState.empty("p1")
-        .addViews(1, "k1")
-        .addOrder("o1");
+        .addViews(1, List.of("k1"))
+        .addOrders(1, List.of("o1"));
 
     assertThat(state.shouldSuppress(3, 0)).isFalse();
   }
@@ -121,8 +119,8 @@ class ProductStateTest {
   @Test
   void shouldProduceSignals() {
     var state = ProductState.empty("p1")
-        .addViews(47, "k1")
-        .addOrder("o1");
+        .addViews(47, List.of("k1"))
+        .addOrders(1, List.of("o1"));
 
     var signals = state.toSignals();
     assertThat(signals.productId()).isEqualTo("p1");
@@ -135,65 +133,39 @@ class ProductStateTest {
   void shouldNotBeAggregationDueImmediatelyAfterInit() {
     var now = Instant.now();
     var state = ProductState.empty("p1")
-        .addViews(10, "k1");
+        .addViews(10, List.of("k1"));
 
     assertThat(state.isAggregationDue(now, Duration.ofSeconds(5))).isFalse();
   }
 
   @Test
-  void shouldDetectAggregationDueAfterBucketPeriod() {
+  void shouldDetectAggregationDueAfterInterval() {
     var now = Instant.now();
-    var state = ProductState.empty("p1")
-        .addViews(10, "k1");
-    // Simulate lastAggregatedAt being 6 seconds ago
-    state = new ProductState(state.productId(), state.name(), state.category(), state.stockLevel(),
-        state.currentViewCount(), state.previousViewCount(), state.currentOrderCount(), state.previousOrderCount(),
-        state.cachedMessage(), now.minusSeconds(6), state.recentViewKeys(), state.recentOrderKeys());
+    var state = new ProductState("p1", "", "", 0, 10, 0, 0, 0, null,
+        now.minusSeconds(6), List.of(), List.of());
 
     assertThat(state.isAggregationDue(now, Duration.ofSeconds(5))).isTrue();
   }
 
   @Test
-  void shouldNotBeAggregationDueWithinBucketPeriod() {
-    var now = Instant.now();
+  void shouldOverwriteBatchKeysOnAddViews() {
     var state = ProductState.empty("p1")
-        .addViews(10, "k1");
-    state = new ProductState(state.productId(), state.name(), state.category(), state.stockLevel(),
-        state.currentViewCount(), state.previousViewCount(), state.currentOrderCount(), state.previousOrderCount(),
-        state.cachedMessage(), now.minusSeconds(2), state.recentViewKeys(), state.recentOrderKeys());
+        .addViews(10, List.of("k1", "k2"))
+        .addViews(5, List.of("k3"));
 
-    assertThat(state.isAggregationDue(now, Duration.ofSeconds(5))).isFalse();
+    assertThat(state.lastViewBatchKeys()).containsExactly("k3");
+    assertThat(state.isViewKeyProcessed("k1")).isFalse();
+    assertThat(state.isViewKeyProcessed("k3")).isTrue();
   }
 
   @Test
-  void shouldDetectAlreadyProcessedViewKey() {
+  void shouldOverwriteBatchKeysOnAddOrders() {
     var state = ProductState.empty("p1")
-        .addViews(10, "vk-1");
+        .addOrders(2, List.of("o1", "o2"))
+        .addOrders(1, List.of("o3"));
 
-    assertThat(state.isViewKeyProcessed("vk-1")).isTrue();
-    assertThat(state.isViewKeyProcessed("vk-2")).isFalse();
-    assertThat(state.isOrderKeyProcessed("vk-1")).isFalse();
-  }
-
-  @Test
-  void shouldDetectAlreadyProcessedOrderKey() {
-    var state = ProductState.empty("p1")
-        .addOrder("ok-1");
-
-    assertThat(state.isOrderKeyProcessed("ok-1")).isTrue();
-    assertThat(state.isOrderKeyProcessed("ok-2")).isFalse();
-    assertThat(state.isViewKeyProcessed("ok-1")).isFalse();
-  }
-
-  @Test
-  void shouldKeepOnlyLast10Keys() {
-    var state = ProductState.empty("p1");
-    for (int i = 0; i < 15; i++) {
-      state = state.addViews(1, "vk-" + i);
-    }
-
-    assertThat(state.recentViewKeys()).hasSize(10);
-    assertThat(state.isViewKeyProcessed("vk-0")).isFalse();
-    assertThat(state.isViewKeyProcessed("vk-14")).isTrue();
+    assertThat(state.lastOrderBatchKeys()).containsExactly("o3");
+    assertThat(state.isOrderKeyProcessed("o1")).isFalse();
+    assertThat(state.isOrderKeyProcessed("o3")).isTrue();
   }
 }

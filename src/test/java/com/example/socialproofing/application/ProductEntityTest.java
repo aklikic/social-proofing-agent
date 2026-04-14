@@ -13,7 +13,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ProductEntityTest {
 
   private static final com.typesafe.config.Config TEST_CONFIG = ConfigFactory.parseMap(Map.of(
-      "social-proofing.bucket-size", "1s"
+      "social-proofing.persist-interval", "0s",
+      "social-proofing.agent-trigger-interval", "1s"
   ));
 
   private EventSourcedTestKit<ProductState, ProductEvent, ProductEntity> createTestKit(String entityId) {
@@ -39,6 +40,7 @@ class ProductEntityTest {
 
     assertThat(result.isReply()).isTrue();
     assertThat(result.getReply().viewCount()).isEqualTo(50);
+    assertThat(testKit.getState().currentViewCount()).isEqualTo(50);
   }
 
   @Test
@@ -61,16 +63,16 @@ class ProductEntityTest {
 
     assertThat(result.isReply()).isTrue();
     assertThat(result.getReply().viewCount()).isEqualTo(50);
+    assertThat(testKit.getState().currentViewCount()).isEqualTo(50);
   }
 
   @Test
   void shouldRecordOrder() {
     var testKit = createTestKit("p1");
-    var result = testKit.method(ProductEntity::recordOrder)
+    testKit.method(ProductEntity::recordOrder)
         .invoke(new ProductEntity.RecordOrder("order-1"));
 
-    assertThat(result.isReply()).isTrue();
-    assertThat(result.getReply().orderCount()).isEqualTo(1);
+    assertThat(testKit.getState().currentOrderCount()).isEqualTo(1);
   }
 
   @Test
@@ -79,11 +81,10 @@ class ProductEntityTest {
     testKit.method(ProductEntity::recordOrder)
         .invoke(new ProductEntity.RecordOrder("order-dup"));
 
-    var result = testKit.method(ProductEntity::recordOrder)
+    testKit.method(ProductEntity::recordOrder)
         .invoke(new ProductEntity.RecordOrder("order-dup"));
 
-    assertThat(result.isReply()).isTrue();
-    assertThat(result.getReply().orderCount()).isEqualTo(1);
+    assertThat(testKit.getState().currentOrderCount()).isEqualTo(1);
   }
 
   @Test
@@ -123,51 +124,36 @@ class ProductEntityTest {
   }
 
   @Test
-  void shouldEmitSignalsAggregatedWhenBucketPeriodElapses() throws InterruptedException {
+  void shouldEmitSignalsAggregatedWhenAgentTriggerIntervalElapses() throws InterruptedException {
     var testKit = createTestKit("p1");
 
-    // First event — within bucket period, no aggregation
-    var result = testKit.method(ProductEntity::recordViews)
+    testKit.method(ProductEntity::recordViews)
         .invoke(new ProductEntity.RecordViews("key-1", 50));
 
-    assertThat(result.getAllEvents()).hasSize(1);
-
-    // Second event immediately — still within bucket period
-    var result2 = testKit.method(ProductEntity::recordViews)
+    testKit.method(ProductEntity::recordViews)
         .invoke(new ProductEntity.RecordViews("key-2", 30));
 
-    assertThat(result2.getAllEvents()).hasSize(1);
-
-    // Wait for bucket period to elapse
+    // Wait for agent-trigger-interval to elapse
     Thread.sleep(1500);
 
-    // Third event — bucket period elapsed, triggers aggregation
     var result3 = testKit.method(ProductEntity::recordViews)
         .invoke(new ProductEntity.RecordViews("key-3", 20));
 
+    // Should have ViewsRecorded + SignalsAggregated
     assertThat(result3.getAllEvents()).hasSize(2);
     result3.getNextEventOfType(ProductEvent.ViewsRecorded.class);
     var aggEvent = result3.getNextEventOfType(ProductEvent.SignalsAggregated.class);
-    assertThat(aggEvent.signals().viewCount()).isEqualTo(100); // 50 + 30 + 20
+    assertThat(aggEvent.signals().viewCount()).isEqualTo(100);
   }
 
   @Test
-  void shouldRotateCountersOnAggregation() throws InterruptedException {
+  void shouldPersistBatchKeysInViewEvent() {
     var testKit = createTestKit("p1");
-
-    testKit.method(ProductEntity::recordViews)
+    var result = testKit.method(ProductEntity::recordViews)
         .invoke(new ProductEntity.RecordViews("key-1", 50));
 
-    Thread.sleep(1500);
-
-    // Triggers aggregation — counters rotate
-    testKit.method(ProductEntity::recordViews)
-        .invoke(new ProductEntity.RecordViews("key-2", 10));
-
-    // After rotation: current=10 (just added after rotate), previous=50+10=60...
-    // Actually: addViews(10) happens first making current=60, then rotateCounters
-    // makes previous=60, current=0. But the reply returns state AFTER both events applied.
-    assertThat(testKit.getState().previousViewCount()).isEqualTo(60);
-    assertThat(testKit.getState().currentViewCount()).isEqualTo(0);
+    var event = result.getNextEventOfType(ProductEvent.ViewsRecorded.class);
+    assertThat(event.batchKeys()).containsExactly("key-1");
+    assertThat(testKit.getState().lastViewBatchKeys()).containsExactly("key-1");
   }
 }

@@ -2,7 +2,6 @@ package com.example.socialproofing.domain;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 
 public record ProductState(
@@ -16,46 +15,42 @@ public record ProductState(
     int previousOrderCount,
     CachedSocialProof cachedMessage,
     Instant lastAggregatedAt,
-    List<String> recentViewKeys,
-    List<String> recentOrderKeys) {
-
-  private static final int MAX_RECENT_KEYS = 10;
+    List<String> lastViewBatchKeys,
+    List<String> lastOrderBatchKeys) {
 
   public boolean isViewKeyProcessed(String key) {
-    return recentViewKeys.contains(key);
+    return lastViewBatchKeys.contains(key);
   }
 
   public boolean isOrderKeyProcessed(String key) {
-    return recentOrderKeys.contains(key);
+    return lastOrderBatchKeys.contains(key);
   }
 
-  public boolean isAggregationDue(Instant now, Duration bucketSize) {
+  public boolean isAggregationDue(Instant now, Duration agentTriggerInterval) {
     if (lastAggregatedAt == null) {
       return false;
     }
-    return Duration.between(lastAggregatedAt, now).compareTo(bucketSize) >= 0;
+    return Duration.between(lastAggregatedAt, now).compareTo(agentTriggerInterval) >= 0;
   }
 
   public ProductState withProduct(String name, String category, int stockLevel) {
-    return new ProductState(productId, name, category, stockLevel, currentViewCount, previousViewCount, currentOrderCount, previousOrderCount, cachedMessage, lastAggregatedAt, recentViewKeys, recentOrderKeys);
+    return new ProductState(productId, name, category, stockLevel, currentViewCount, previousViewCount, currentOrderCount, previousOrderCount, cachedMessage, lastAggregatedAt, lastViewBatchKeys, lastOrderBatchKeys);
   }
 
-  public ProductState addViews(int count, String idempotencyKey) {
-    var keys = appendKey(recentViewKeys, idempotencyKey);
-    return new ProductState(productId, name, category, stockLevel, currentViewCount + count, previousViewCount, currentOrderCount, previousOrderCount, cachedMessage, lastAggregatedAt, keys, recentOrderKeys);
+  public ProductState addViews(int count, List<String> batchKeys) {
+    return new ProductState(productId, name, category, stockLevel, currentViewCount + count, previousViewCount, currentOrderCount, previousOrderCount, cachedMessage, lastAggregatedAt, batchKeys, lastOrderBatchKeys);
   }
 
-  public ProductState addOrder(String idempotencyKey) {
-    var keys = appendKey(recentOrderKeys, idempotencyKey);
-    return new ProductState(productId, name, category, stockLevel, currentViewCount, previousViewCount, currentOrderCount + 1, previousOrderCount, cachedMessage, lastAggregatedAt, recentViewKeys, keys);
+  public ProductState addOrders(int count, List<String> batchKeys) {
+    return new ProductState(productId, name, category, stockLevel, currentViewCount, previousViewCount, currentOrderCount + count, previousOrderCount, cachedMessage, lastAggregatedAt, lastViewBatchKeys, batchKeys);
   }
 
   public ProductState rotateCounters(Instant aggregatedAt) {
-    return new ProductState(productId, name, category, stockLevel, 0, currentViewCount, 0, currentOrderCount, cachedMessage, aggregatedAt, recentViewKeys, recentOrderKeys);
+    return new ProductState(productId, name, category, stockLevel, 0, currentViewCount, 0, currentOrderCount, cachedMessage, aggregatedAt, lastViewBatchKeys, lastOrderBatchKeys);
   }
 
   public ProductState withCachedMessage(CachedSocialProof message) {
-    return new ProductState(productId, name, category, stockLevel, currentViewCount, previousViewCount, currentOrderCount, previousOrderCount, message, lastAggregatedAt, recentViewKeys, recentOrderKeys);
+    return new ProductState(productId, name, category, stockLevel, currentViewCount, previousViewCount, currentOrderCount, previousOrderCount, message, lastAggregatedAt, lastViewBatchKeys, lastOrderBatchKeys);
   }
 
   public TrendDirection trendDirection() {
@@ -82,15 +77,6 @@ public record ProductState(
 
   public boolean shouldSuppress(int minViews, int minOrders) {
     return currentViewCount < minViews && currentOrderCount <= minOrders;
-  }
-
-  private static List<String> appendKey(List<String> keys, String key) {
-    var updated = new ArrayList<>(keys);
-    updated.add(key);
-    if (updated.size() > MAX_RECENT_KEYS) {
-      updated = new ArrayList<>(updated.subList(updated.size() - MAX_RECENT_KEYS, updated.size()));
-    }
-    return List.copyOf(updated);
   }
 
   public static ProductState empty(String productId) {

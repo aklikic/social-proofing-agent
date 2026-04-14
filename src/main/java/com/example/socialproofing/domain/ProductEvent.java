@@ -3,6 +3,7 @@ package com.example.socialproofing.domain;
 import akka.javasdk.annotations.TypeName;
 
 import java.time.Instant;
+import java.util.List;
 
 public sealed interface ProductEvent {
 
@@ -11,11 +12,11 @@ public sealed interface ProductEvent {
   }
 
   @TypeName("views-recorded")
-  record ViewsRecorded(int count, String idempotencyKey) implements ProductEvent {
+  record ViewsRecorded(int count, List<String> batchKeys) implements ProductEvent {
   }
 
   @TypeName("order-recorded")
-  record OrderRecorded(String idempotencyKey) implements ProductEvent {
+  record OrderRecorded(int count, List<String> batchKeys) implements ProductEvent {
   }
 
   @TypeName("signals-aggregated")

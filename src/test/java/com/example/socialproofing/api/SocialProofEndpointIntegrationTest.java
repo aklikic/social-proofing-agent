@@ -22,10 +22,8 @@ class SocialProofEndpointIntegrationTest extends TestKitSupport {
     return TestKit.Settings.DEFAULT
         .withAdditionalConfig("""
             social-proofing {
-              view-window = 5s
-              order-window = 10s
-              bucket-size = 1s
-              retention = 10s
+              persist-interval = 0s
+              agent-trigger-interval = 1s
               min-views = 3
               min-orders = 0
             }
