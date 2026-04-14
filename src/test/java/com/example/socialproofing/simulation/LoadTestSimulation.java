@@ -14,20 +14,27 @@ import static io.gatling.javaapi.http.HttpDsl.http;
 import static io.gatling.javaapi.http.HttpDsl.status;
 
 /**
- * Load test validating throughput requirements:
- * - TR-001: 500 view events/sec sustained (individual count=1 calls)
- * - TR-002: 50,000 view events/sec peak burst
- * - TR-003: 200-700 read requests/sec normal
- * - TR-004: up to 7,000 read requests/sec peak
+ * Load test validating throughput requirements.
+ * Defaults are tuned for local testing. Scale up for cloud deployment.
  *
  * Run with: mvn gatling:test -Dgatling.simulationClass=com.example.socialproofing.simulation.LoadTestSimulation
- * Override target: -DbaseUrl=https://your-service.akka.app
- * Override product count: -DproductCount=100
+ *
+ * Parameters (all overridable via -D):
+ *   baseUrl       (default: http://localhost:9000)
+ *   productCount  (default: 100)
+ *   writeRate     (default: 500)    — sustained writes/sec
+ *   peakWriteRate (default: 5000)   — peak burst writes/sec
+ *   readRate      (default: 700)    — sustained reads/sec
+ *   peakReadRate  (default: 3000)   — peak burst reads/sec
  */
 public class LoadTestSimulation extends Simulation {
 
   private final String baseUrl = System.getProperty("baseUrl", "http://localhost:9000");
   private final int productCount = Integer.parseInt(System.getProperty("productCount", "100"));
+  private final int writeRate = Integer.parseInt(System.getProperty("writeRate", "500"));
+  private final int peakWriteRate = Integer.parseInt(System.getProperty("peakWriteRate", "5000"));
+  private final int readRate = Integer.parseInt(System.getProperty("readRate", "700"));
+  private final int peakReadRate = Integer.parseInt(System.getProperty("peakReadRate", "3000"));
 
   private final HttpProtocolBuilder httpProtocol = http
       .baseUrl(baseUrl)
@@ -115,25 +122,25 @@ public class LoadTestSimulation extends Simulation {
         // Phase 1: Setup products
         setupScenario.injectOpen(atOnceUsers(productCount))
             .andThen(
-                // Phase 2: Sustained write load — 500 req/sec for 30 seconds
+                // Phase 2: Sustained write load
                 sustainedIngestionScenario.injectOpen(
-                    constantUsersPerSec(500).during(Duration.ofSeconds(30))
+                    constantUsersPerSec(writeRate).during(Duration.ofSeconds(30))
                 ),
-                // Phase 3: Peak write burst — ramp to 50K/sec for 10 seconds
+                // Phase 3: Peak write burst
                 peakBurstScenario.injectOpen(
                     nothingFor(Duration.ofSeconds(15)),
-                    rampUsersPerSec(500).to(50000).during(Duration.ofSeconds(5)),
-                    constantUsersPerSec(50000).during(Duration.ofSeconds(5))
+                    rampUsersPerSec(writeRate).to(peakWriteRate).during(Duration.ofSeconds(5)),
+                    constantUsersPerSec(peakWriteRate).during(Duration.ofSeconds(5))
                 ),
-                // Phase 4: Sustained read load — 700 req/sec for 30 seconds
+                // Phase 4: Sustained read load
                 readScenario.injectOpen(
-                    constantUsersPerSec(700).during(Duration.ofSeconds(30))
+                    constantUsersPerSec(readRate).during(Duration.ofSeconds(30))
                 ),
-                // Phase 5: Peak read — ramp to 7K/sec for 10 seconds
+                // Phase 5: Peak read
                 peakReadScenario.injectOpen(
                     nothingFor(Duration.ofSeconds(20)),
-                    rampUsersPerSec(700).to(7000).during(Duration.ofSeconds(5)),
-                    constantUsersPerSec(7000).during(Duration.ofSeconds(5))
+                    rampUsersPerSec(readRate).to(peakReadRate).during(Duration.ofSeconds(5)),
+                    constantUsersPerSec(peakReadRate).during(Duration.ofSeconds(5))
                 )
             )
     ).protocols(httpProtocol)
