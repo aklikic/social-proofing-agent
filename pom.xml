@@ -31,6 +31,10 @@
                 <version>4.16.2</version>
                 <configuration>
                     <simulationClass>${gatling.simulationClass}</simulationClass>
+                    <jvmArgs>
+                        <jvmArg>-Xms512m</jvmArg>
+                        <jvmArg>-Xmx2g</jvmArg>
+                    </jvmArgs>
                 </configuration>
             </plugin>
         </plugins>
