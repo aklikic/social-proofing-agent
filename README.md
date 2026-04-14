@@ -123,6 +123,23 @@ To target a deployed service instead of localhost:
 mvn gatling:test -DbaseUrl=https://your-service.akka.app
 ```
 
+### Load Testing (Throughput Validation)
+
+Validates throughput requirements with individual view events (count=1) at high rates:
+
+```bash
+mvn gatling:test -Dgatling.simulationClass=com.example.socialproofing.simulation.LoadTestSimulation
+```
+
+Phases:
+1. **Setup** — creates 100 products (configurable via `-DproductCount=1000`)
+2. **Sustained write** — 500 req/sec for 30 seconds (TR-001)
+3. **Peak write burst** — ramps to 50,000 req/sec for 10 seconds (TR-002)
+4. **Sustained read** — 700 req/sec for 30 seconds (TR-003)
+5. **Peak read** — ramps to 7,000 req/sec for 10 seconds (TR-004)
+
+Assertions: p95 < 500ms, >99% success rate. In-memory throttling (`persist-interval`) keeps journal writes bounded regardless of ingestion rate.
+
 ### Configuration
 
 | Key | Default | Description |
