@@ -140,14 +140,27 @@ Phases:
 
 Assertions: p95 < 500ms, >99% success rate. In-memory throttling (`persist-interval`) keeps journal writes bounded regardless of ingestion rate.
 
+For load testing, use the stub model provider to avoid LLM rate limits and costs:
+
+```bash
+MODEL_PROVIDER=stub mvn compile exec:java
+```
+
 ### Configuration
 
-| Key | Default | Description |
-|-----|---------|-------------|
-| `GOOGLE_AI_GEMINI_API_KEY` | — | Google Gemini API key (env var) |
-| `social-proofing.bucket-size` | `15s` | Aggregation period — counters rotate and agent triggers after this interval |
-| `social-proofing.min-views` | `1` | Minimum view count before social proof is shown  |
-| `social-proofing.min-orders` | `0` | Minimum order count before social proof is shown |
+All settings have defaults in `application.conf` and can be overridden via environment variables.
+
+| Env Var | Default | Description |
+|---------|---------|-------------|
+| `MODEL_PROVIDER` | `googleai-gemini` | Model provider — set to `stub` for load testing |
+| `GOOGLE_AI_GEMINI_API_KEY` | — | Google Gemini API key |
+| `GEMINI_MODEL_NAME` | `gemini-2.5-flash-lite` | Gemini model to use |
+| `GEMINI_MAX_RETRIES` | `0` | Retry count on model failure |
+| `STUB_DELAY_MS` | `50` | Simulated processing delay for stub model (ms) |
+| `PERSIST_INTERVAL` | `5s` | How often to flush in-memory counters to journal |
+| `AGENT_TRIGGER_INTERVAL` | `15s` | How often to trigger the AI agent with aggregated signals |
+| `MIN_VIEWS` | `1` | Minimum view count before social proof is shown |
+| `MIN_ORDERS` | `0` | Minimum order count before social proof is shown |
 
 ## Architecture
 
