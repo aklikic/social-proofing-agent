@@ -7,6 +7,7 @@ import io.gatling.javaapi.http.HttpProtocolBuilder;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.gatling.javaapi.core.CoreDsl.*;
 import static io.gatling.javaapi.http.HttpDsl.http;
@@ -33,10 +34,12 @@ public class LoadTestSimulation extends Simulation {
       .acceptHeader("application/json")
       .contentTypeHeader("application/json");
 
+  private final AtomicInteger setupCounter = new AtomicInteger(0);
+
   // Phase 1: Setup products
   private final ScenarioBuilder setupScenario = scenario("Setup Products")
       .exec(session -> {
-        int idx = (int) (session.userId() % productCount);
+        int idx = setupCounter.getAndIncrement();
         var category = List.of("Electronics & Tech", "Home & Garden", "Toys").get(idx % 3);
         return session
             .set("productId", "product-" + idx)
