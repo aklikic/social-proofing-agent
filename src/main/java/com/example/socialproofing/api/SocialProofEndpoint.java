@@ -40,11 +40,12 @@ public class SocialProofEndpoint extends AbstractHttpEndpoint {
   }
 
   @Get("/products")
-  public SocialProofView.ProductEntries getProducts() {
+  public SocialProofView.ProductPage getProducts() {
+    var pageToken = requestContext().queryParams().getString("pageToken").orElse("");
     return componentClient
         .forView()
-        .method(SocialProofView::getProducts)
-        .invoke();
+        .method(SocialProofView::getProductsPage)
+        .invoke(new SocialProofView.PageRequest(pageToken));
   }
 
   @Get("/stream")

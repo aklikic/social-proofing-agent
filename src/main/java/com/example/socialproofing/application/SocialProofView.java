@@ -40,6 +40,10 @@ public class SocialProofView extends View {
 
   public record ProductEntries(List<ProductEntry> products) {}
 
+  public record ProductPage(List<ProductEntry> products, String nextPageToken, boolean hasMore) {}
+
+  public record PageRequest(String pageToken) {}
+
   @Consume.FromEventSourcedEntity(ProductEntity.class)
   public static class ProductUpdater extends TableUpdater<ProductEntry> {
 
@@ -73,6 +77,18 @@ public class SocialProofView extends View {
 
   @Query("SELECT * AS products FROM social_proof_view")
   public QueryEffect<ProductEntries> getProducts() {
+    return queryResult();
+  }
+
+  @Query("""
+      SELECT * AS products,
+             next_page_token() AS nextPageToken,
+             has_more() AS hasMore
+      FROM social_proof_view
+      OFFSET page_token_offset(:pageToken)
+      LIMIT 20
+      """)
+  public QueryEffect<ProductPage> getProductsPage(PageRequest request) {
     return queryResult();
   }
 

@@ -108,7 +108,7 @@ class SocialProofEndpointIntegrationTest extends TestKitSupport {
         .pollInterval(1, TimeUnit.SECONDS)
         .untilAsserted(() -> {
           var response = httpClient.GET("/social-proof/products")
-              .responseBodyAs(com.example.socialproofing.application.SocialProofView.ProductEntries.class)
+              .responseBodyAs(com.example.socialproofing.application.SocialProofView.ProductPage.class)
               .invoke();
 
           assertThat(response.body().products()).isNotEmpty();

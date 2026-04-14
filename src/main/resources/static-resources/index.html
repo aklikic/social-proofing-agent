@@ -139,11 +139,18 @@
       source.onerror = () => { statusDot.className = 'status-dot disconnected'; statusLabel.textContent = 'Reconnecting...'; };
     }
 
-    fetch('/social-proof/products').then(r => r.json()).then(data => {
-      (data.products || []).forEach(p => products.set(p.productId, p));
-      renderGrid();
-      connectSSE();
-    }).catch(() => connectSSE());
+    async function loadAllProducts() {
+      var pageToken = '';
+      do {
+        var url = '/social-proof/products' + (pageToken ? '?pageToken=' + encodeURIComponent(pageToken) : '');
+        var data = await fetch(url).then(r => r.json());
+        (data.products || []).forEach(p => products.set(p.productId, p));
+        renderGrid();
+        pageToken = data.nextPageToken || '';
+      } while (pageToken);
+    }
+
+    loadAllProducts().then(() => connectSSE()).catch(() => connectSSE());
 
     // Load ingestion products when admin panel is opened
     document.querySelector('.admin-panel').addEventListener('toggle', (e) => {
@@ -193,8 +200,14 @@
     async function loadIngestionProducts() {
       const select = document.getElementById('ingest-product-id');
       try {
-        const data = await fetch('/social-proof/products').then(r => r.json());
-        const items = data.products || [];
+        const items = [];
+        var pageToken = '';
+        do {
+          var url = '/social-proof/products' + (pageToken ? '?pageToken=' + encodeURIComponent(pageToken) : '');
+          var data = await fetch(url).then(r => r.json());
+          items.push(...(data.products || []));
+          pageToken = data.nextPageToken || '';
+        } while (pageToken);
         select.innerHTML = items.length === 0
           ? '<option value="">No products — add some first</option>'
           : items.sort((a, b) => a.productId.localeCompare(b.productId))
