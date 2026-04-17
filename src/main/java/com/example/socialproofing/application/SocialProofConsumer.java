@@ -24,6 +24,9 @@ public class SocialProofConsumer extends Consumer {
   }
 
   public Effect onEvent(ProductEvent event) {
+    if (!messageContext().hasLocalOrigin()) {
+      return effects().ignore();
+    }
     return switch (event) {
       case ProductEvent.SignalsAggregated e -> generateSocialProof(e);
       default -> effects().done();

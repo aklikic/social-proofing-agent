@@ -32,7 +32,15 @@ public class SocialProofSimulation extends Simulation {
       new DemoProduct("paint-dulux", "Dulux White Paint 5L", "Home & Garden", 100)
   );
 
-  private final String baseUrl = System.getProperty("baseUrl", "http://localhost:9000");
+  private final String baseUrl = getConfig("baseUrl", "http://localhost:9000");
+
+  private static String getConfig(String key, String defaultValue) {
+    String sysProp = System.getProperty(key);
+    if (sysProp != null) return sysProp;
+    String envVar = System.getenv(key);
+    if (envVar != null) return envVar;
+    return defaultValue;
+  }
 
   private final HttpProtocolBuilder httpProtocol = http
       .baseUrl(baseUrl)

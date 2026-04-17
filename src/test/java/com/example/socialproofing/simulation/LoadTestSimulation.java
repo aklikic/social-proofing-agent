@@ -29,12 +29,20 @@ import static io.gatling.javaapi.http.HttpDsl.status;
  */
 public class LoadTestSimulation extends Simulation {
 
-  private final String baseUrl = System.getProperty("baseUrl", "http://localhost:9000");
-  private final int productCount = Integer.parseInt(System.getProperty("productCount", "100"));
-  private final int writeRate = Integer.parseInt(System.getProperty("writeRate", "500"));
-  private final int peakWriteRate = Integer.parseInt(System.getProperty("peakWriteRate", "5000"));
-  private final int readRate = Integer.parseInt(System.getProperty("readRate", "700"));
-  private final int peakReadRate = Integer.parseInt(System.getProperty("peakReadRate", "3000"));
+  private final String baseUrl = getConfig("baseUrl", "http://localhost:9000");
+  private final int productCount = Integer.parseInt(getConfig("productCount", "100"));
+  private final int writeRate = Integer.parseInt(getConfig("writeRate", "500"));
+  private final int peakWriteRate = Integer.parseInt(getConfig("peakWriteRate", "5000"));
+  private final int readRate = Integer.parseInt(getConfig("readRate", "700"));
+  private final int peakReadRate = Integer.parseInt(getConfig("peakReadRate", "3000"));
+
+  private static String getConfig(String key, String defaultValue) {
+    String sysProp = System.getProperty(key);
+    if (sysProp != null) return sysProp;
+    String envVar = System.getenv(key);
+    if (envVar != null) return envVar;
+    return defaultValue;
+  }
 
   private final HttpProtocolBuilder httpProtocol = http
       .baseUrl(baseUrl)

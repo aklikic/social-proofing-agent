@@ -172,6 +172,8 @@ All settings have defaults in `application.conf` and can be overridden via envir
 | `MIN_VIEWS` | `1` | Minimum view count before social proof is shown |
 | `MIN_ORDERS` | `0` | Minimum order count before social proof is shown |
 
+> **Stub model provider:** Set `MODEL_PROVIDER=stub` to replace the LLM with a deterministic stub that returns fixed social proof messages after a configurable delay (`STUB_DELAY_MS`). This is useful for load testing and local development without a Gemini API key or rate limit concerns. No `GOOGLE_AI_GEMINI_API_KEY` is needed when using the stub provider.
+
 ## Architecture
 
 ### Components
@@ -203,6 +205,211 @@ All settings have defaults in `application.conf` and can be overridden via envir
 - **CachedSocialProof**: message, strategy, generatedAt
 - **Strategy**: URGENCY, VALIDATION, SCARCITY, TRENDING, NONE
 
+### Diagrams
+
+#### User Journey Map
+
+```mermaid
+flowchart TD
+    S2([P1: Ingest Product View Counts])
+    S3([P1: Ingest Order Events])
+    S1([P1: View Social Proof on Product Page])
+    S4([P2: AI-Powered Strategy Selection])
+    S5([P2: Simulated Event Generator])
+    S7([P2: Multi-Region Deployment])
+    S6([P3: Demo Web UI])
+
+    S2 -->|"provides view signals"| S1
+    S3 -->|"provides order signals"| S1
+    S2 -->|"feeds signals to"| S4
+    S3 -->|"feeds signals to"| S4
+    S4 -->|"selects strategy for"| S1
+    S5 -->|"generates traffic for"| S2
+    S5 -->|"generates traffic for"| S3
+    S6 -->|"displays"| S1
+    S7 -->|"replicates"| S1
+
+    style S1 fill:#2196F3,color:#fff
+    style S2 fill:#2196F3,color:#fff
+    style S3 fill:#2196F3,color:#fff
+    style S4 fill:#FF9800,color:#fff
+    style S5 fill:#FF9800,color:#fff
+    style S7 fill:#FF9800,color:#fff
+    style S6 fill:#4CAF50,color:#fff
+```
+
+#### Actor-Goal Overview
+
+```mermaid
+flowchart LR
+    subgraph actors["Actors"]
+        Customer([Customer])
+        Demo([Demo Presenter])
+    end
+
+    subgraph system["Social Proofing Service"]
+        G1[See social proof on product page]
+        G2[Ingest view counts and orders]
+        G3[AI selects best strategy and generates copy]
+        G4[Browse product grid with live updates]
+        G5[Populate demo with synthetic traffic]
+    end
+
+    subgraph ext["External / Out of Scope"]
+        Analytics([Analytics Platform])
+        LLM([LLM Provider])
+    end
+
+    Customer -->|"views product"| G1
+    Demo -->|"opens UI"| G4
+    Demo -->|"starts simulator"| G5
+    Analytics -.->|"sends pre-aggregated counts"| G2
+    G2 -->|"feeds signals to"| G3
+    G3 -->|"caches message for"| G1
+    G3 -.->|"prompts"| LLM
+
+    style Customer fill:#4CAF50,color:#fff
+    style Demo fill:#4CAF50,color:#fff
+    style G1 fill:#2196F3,color:#fff
+    style G2 fill:#2196F3,color:#fff
+    style G3 fill:#FF9800,color:#fff
+    style G4 fill:#4CAF50,color:#fff
+    style G5 fill:#FF9800,color:#fff
+    style Analytics stroke-dasharray:5 5,stroke:#999,fill:#f5f5f5,color:#333
+    style LLM stroke-dasharray:5 5,stroke:#999,fill:#f5f5f5,color:#333
+```
+
+#### Entity Relationship Map
+
+```mermaid
+flowchart TD
+    P([Product])
+    SPM([Social Proof Message])
+    DPC([Demo Product Catalog])
+
+    P -->|"accumulates signals, produces"| SPM
+    DPC -->|"defines"| P
+
+    style P fill:#2196F3,color:#fff
+    style SPM fill:#FF9800,color:#fff
+    style DPC fill:#4CAF50,color:#fff
+```
+
+#### Component Dependencies
+
+```mermaid
+flowchart TD
+    subgraph ext["External / Out of Scope"]
+        GS([Gatling Simulation])
+        LLM([LLM Provider])
+        Browser([Browser])
+    end
+
+    subgraph api["API Layer"]
+        PE_EP[ProductEndpoint]
+        IE[IngestionEndpoint]
+        SP_EP[SocialProofEndpoint]
+        UI_EP[DemoUIEndpoint]
+    end
+
+    subgraph application["Application Layer"]
+        PE[ProductEntity]
+        AG[SocialProofAgent]
+        CO[SocialProofConsumer]
+        VW[SocialProofView]
+    end
+
+    GS -.->|"① PUT /products"| PE_EP
+    GS -.->|"② POST /ingestion"| IE
+    PE_EP -->|"③ updateProduct"| PE
+    IE -->|"④ recordViews / recordOrder"| PE
+    PE -->|"⑤ events"| CO
+    PE -->|"⑤ events"| VW
+    CO -->|"⑥ generateMessage"| AG
+    AG -->|"⑦ @FunctionTool getProductDetails"| PE
+    AG -.->|"⑧ prompt + signals"| LLM
+    CO -->|"⑨ cacheSocialProof"| PE
+    Browser -.->|"⑩ GET /social-proof"| SP_EP
+    SP_EP -->|"⑪ getSocialProof"| PE
+    SP_EP -->|"⑪ list + stream"| VW
+    Browser -.->|"GET /"| UI_EP
+
+    linkStyle 0,1 stroke:#2196F3,stroke-width:2px
+    linkStyle 2,3 stroke:#2196F3,stroke-width:2px
+    linkStyle 4,5 stroke:#FF9800,stroke-width:2px
+    linkStyle 6,7,8,9 stroke:#FF9800,stroke-width:2px
+    linkStyle 10,11,12,13 stroke:#4CAF50,stroke-width:2px
+
+    style GS stroke-dasharray:5 5,stroke:#999,fill:#f5f5f5,color:#333
+    style LLM stroke-dasharray:5 5,stroke:#999,fill:#f5f5f5,color:#333
+    style Browser stroke-dasharray:5 5,stroke:#999,fill:#f5f5f5,color:#333
+```
+
+#### Sequence Diagram
+
+```mermaid
+sequenceDiagram
+    participant GS as Gatling
+    participant PE_EP as ProductEndpoint
+    participant IE as IngestionEndpoint
+    participant PE as ProductEntity
+    participant CO as SocialProofConsumer
+    participant AG as SocialProofAgent
+    participant LLM as LLM Provider
+    participant VW as SocialProofView
+    participant SP as SocialProofEndpoint
+    participant UI as Browser
+
+    rect rgb(33,150,243)
+        Note over GS,PE: Product Setup
+        GS ->> PE_EP: PUT /products/ps6-console {name, category, stockLevel}
+        PE_EP ->> PE: updateProduct()
+        PE -->> PE_EP: Done
+    end
+
+    rect rgb(33,150,243)
+        Note over GS,PE: Signal Ingestion
+        GS ->> IE: POST /ingestion/ps6-console/views {count: 50}
+        IE ->> PE: recordViews(50)
+        PE -->> IE: viewCount: 247
+    end
+
+    rect rgb(255,152,0)
+        Note over PE,LLM: Aggregation + Agent Processing
+        Note over PE: Bucket period elapsed
+        PE -->> CO: SignalsAggregated event (views=247, orders=31)
+        PE -->> VW: SignalsAggregated event (updates view row)
+        CO ->> AG: generateMessage(signals)
+        AG ->> PE: @FunctionTool getProductDetails(ps6-console)
+        PE -->> AG: {name, category: Electronics, stockLevel: 3}
+        AG ->> LLM: system prompt + signals + product details
+        LLM -->> AG: "Only 3 left - selling fast!"
+        AG -->> CO: {message, strategy: SCARCITY}
+    end
+
+    rect rgb(255,152,0)
+        Note over CO,PE: Cache Result
+        CO ->> PE: cacheSocialProof(message, SCARCITY)
+        PE -->> VW: SocialProofCached event (updates view row)
+    end
+
+    rect rgb(76,175,80)
+        Note over UI,PE: Cached Read (no LLM)
+        UI ->> SP: GET /social-proof/ps6-console
+        SP ->> PE: getSocialProof()
+        PE -->> SP: {message, strategy: SCARCITY}
+        SP -->> UI: 200 {productId, message, strategy}
+    end
+
+    rect rgb(76,175,80)
+        Note over UI,VW: Real-Time Streaming
+        UI ->> SP: GET /social-proof/stream (SSE)
+        SP ->> VW: streaming query (streamUpdates=true)
+        VW -->> SP: updated row (ps6-console)
+        SP -->> UI: SSE event: {productId, message, strategy}
+    end
+```
+
 ### Design Decisions
 
 | Decision | Rationale |
@@ -226,12 +433,41 @@ mvn verify
 
 ## Deployment
 
+### Prerequisites
+
+Create the `app-secret` with your configuration. Only `GOOGLE_AI_GEMINI_API_KEY` is required; all others are optional and fall back to defaults in `application.conf`.
+
+```bash
+# Create secret with API key (and optionally override any defaults)
+akka secret create generic app-secret \
+  --literal GOOGLE_AI_GEMINI_API_KEY=your-key-here \
+  --literal MODEL_PROVIDER=googleai-gemini \
+  --literal GEMINI_MODEL_NAME=gemini-2.5-flash-lite \
+  --literal GEMINI_MAX_RETRIES=0 \
+  --literal STUB_DELAY_MS=500 \
+  --literal PERSIST_INTERVAL=5s \
+  --literal AGENT_TRIGGER_INTERVAL=15s \
+  --literal MIN_VIEWS=1 \
+  --literal MIN_ORDERS=0
+```
+
+Only `GOOGLE_AI_GEMINI_API_KEY` is required; remove any `--literal` lines you don't need to override.
+
+### Build and Deploy
+
 ```bash
 # Build container image
 mvn clean install -DskipTests
 
-# Deploy to Akka Platform
-akka service deploy social-proofing-agent social-proofing-agent:tag-name --push
+# Deploy using service descriptor (pushes image and applies config)
+akka project apply -f service.yaml --push
+```
+
+To deploy with the CLI directly instead:
+
+```bash
+akka service deploy social-proofing-agent social-proofing-agent:tag-name --push \
+  --secret-env GOOGLE_AI_GEMINI_API_KEY=app-secret/GOOGLE_AI_GEMINI_API_KEY
 ```
 
 Refer to [Deploy and manage services](https://doc.akka.io/operations/services/deploy-service.html) for more information.

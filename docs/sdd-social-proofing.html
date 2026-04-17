@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Social Proofing Agent — Akka SDD</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #000000;
+      --bg-section: #131313;
+      --bg-card: #1A1A1A;
+      --bg-code: #111111;
+      --border: #2A2A2A;
+      --border-light: #333333;
+      --text: #FFFFFF;
+      --text-secondary: #AAAAAA;
+      --text-muted: #666666;
+      --yellow: #FFD60A;
+      --yellow-dim: rgba(255,214,10,0.12);
+      --yellow-border: rgba(255,214,10,0.3);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* === HERO === */
+    .hero {
+      min-height: 55vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 120px 24px 60px;
+      background: linear-gradient(to bottom right, rgba(0,0,0,1), rgba(19,19,19,1));
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 18px;
+      border-radius: 100px;
+      border: 1px solid var(--yellow-border);
+      background: var(--yellow-dim);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--yellow);
+      margin-bottom: 28px;
+      letter-spacing: 0.3px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -1.5px;
+      max-width: 750px;
+      color: var(--text);
+    }
+
+    .hero h1 em {
+      font-style: normal;
+      color: var(--yellow);
+    }
+
+    .hero p {
+      margin-top: 24px;
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      max-width: 580px;
+      line-height: 1.7;
+    }
+
+    /* === STICKY TIMELINE === */
+    .timeline {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(0,0,0,0.9);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .timeline-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .timeline-inner::-webkit-scrollbar { display: none; }
+
+    .timeline-step {
+      flex: 1;
+      min-width: 130px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 16px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .timeline-step:hover { color: var(--text-secondary); }
+
+    .timeline-step.active {
+      color: var(--yellow);
+      border-bottom-color: var(--yellow);
+    }
+
+    .timeline-step .num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .timeline-step.active .num {
+      background: var(--yellow);
+      color: var(--bg);
+    }
+
+    /* === SECTIONS === */
+    .section {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 80px 24px;
+    }
+
+    .section + .section { border-top: 1px solid var(--border); }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--yellow);
+      margin-bottom: 16px;
+    }
+
+    .section h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      line-height: 1.25;
+    }
+
+    .section h2 span { color: var(--text-muted); font-weight: 400; }
+
+    .section-desc {
+      margin-top: 14px;
+      font-size: 1rem;
+      color: var(--text-secondary);
+      max-width: 660px;
+    }
+
+    .produces {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 18px;
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--bg-card);
+    }
+
+    .produces strong { color: var(--text-secondary); }
+
+    /* === CARDS === */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-top: 24px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .card-header .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--yellow);
+    }
+
+    .card-body {
+      padding: 24px;
+    }
+
+    .card-body pre {
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* === TABS === */
+    .tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 11px 20px;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover { color: var(--text-secondary); }
+
+    .tab-btn.active {
+      color: var(--yellow);
+      border-bottom-color: var(--yellow);
+    }
+
+    .tab-panel { height: 0; overflow: hidden; padding: 0 24px; visibility: hidden; }
+    .tab-panel.active { height: auto; overflow: visible; padding: 24px; visibility: visible; }
+    .tab-panel .mermaid { display: flex; justify-content: center; }
+
+    /* === SYNTAX COLORS === */
+    .kw { color: var(--yellow); }
+    .str { color: #73D677; }
+    .cmt { color: var(--text-muted); font-style: italic; }
+    .type { color: #7EC8E3; }
+    .num { color: #E8A87C; }
+    .fn { color: #E0A2F3; }
+    .ok { color: #73D677; }
+
+    /* === TASK LIST === */
+    .task-list { list-style: none; }
+
+    .task-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(42,42,42,0.6);
+      font-size: 14px;
+    }
+    .task-list li:last-child { border-bottom: none; }
+
+    .task-id {
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: var(--yellow-dim);
+      color: var(--yellow);
+    }
+
+    .task-tag {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      background: rgba(126,200,227,0.12);
+      color: #7EC8E3;
+    }
+
+    .task-tag.story { background: rgba(224,162,243,0.12); color: #E0A2F3; }
+
+    .task-text { color: var(--text-secondary); }
+    .task-file { color: var(--text-muted); font-family: var(--mono); font-size: 12px; }
+
+    /* === Q&A === */
+    .qa-item {
+      padding: 20px 0;
+      border-bottom: 1px solid rgba(42,42,42,0.6);
+    }
+    .qa-item:last-child { border-bottom: none; }
+
+    .qa-q {
+      font-weight: 600;
+      color: var(--yellow);
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .qa-a {
+      color: var(--text-secondary);
+      padding-left: 0;
+      font-size: 14px;
+    }
+    .qa-a strong { color: var(--text); }
+
+    /* === CODE BLOCK === */
+    .code-block {
+      background: var(--bg-code);
+      padding: 24px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    /* === FOOTER === */
+    .footer {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--text-muted);
+      font-size: 13px;
+      border-top: 1px solid var(--border);
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    .footer a { color: var(--yellow); text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
+
+    /* === RESPONSIVE === */
+    @media (max-width: 767px) {
+      .hero { padding: 70px 16px 40px; }
+      .section { padding: 50px 16px; }
+      .timeline-step { min-width: 100px; font-size: 12px; padding: 12px 6px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-badge">Akka SDD &mdash; Social Proofing Agent</div>
+  <h1>AI-Powered <em>Social Proof</em> at Retail Scale</h1>
+  <p>From a one-line idea to a production-ready social proofing service &mdash; AI strategy selection, real-time signals, cached reads at thousands of req/s. Built with Akka Specification-Driven Development.</p>
+</section>
+
+<!-- Sticky Timeline -->
+<nav class="timeline">
+  <div class="timeline-inner">
+    <a class="timeline-step active" href="#specify" data-section="specify"><span class="num">1</span> Specify</a>
+    <a class="timeline-step" href="#clarify" data-section="clarify"><span class="num">2</span> Clarify</a>
+    <a class="timeline-step" href="#plan" data-section="plan"><span class="num">3</span> Plan</a>
+    <a class="timeline-step" href="#tasks" data-section="tasks"><span class="num">4</span> Tasks</a>
+    <a class="timeline-step" href="#implement" data-section="implement"><span class="num">5</span> Implement</a>
+  </div>
+</nav>
+
+<!-- ============ STEP 1: SPECIFY ============ -->
+<section class="section" id="specify">
+  <div class="section-label">Step 1</div>
+  <h2>/specify <span>&mdash; capture the what</span></h2>
+  <p class="section-desc">Describe your feature in plain language. The AI generates a structured specification with user stories, acceptance scenarios, requirements, and success criteria.</p>
+  <div class="produces"><strong>Produces:</strong>&nbsp; spec.md + spec-diagrams.md</div>
+
+  <div class="card">
+    <div class="card-header"><span class="dot"></span> Input &mdash; your one-liner</div>
+    <div class="card-body">
+      <pre>"Build a self-contained demo of a Social Proofing Agent for a large online
+retailer, replacing a legacy vendor and enhancing it with AI-powered
+strategy selection."</pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-header"><span class="dot"></span> Output &mdash; spec.md (excerpt)</div>
+    <div class="card-body">
+      <pre><span class="kw">### User Story 1 — View Social Proof Message on Product Page (P1)</span>
+
+A customer browsing the retail website lands on a Product Detail Page
+and sees a contextual social proof message that creates urgency or
+validates their purchase intent. The message is pre-computed by an
+AI agent and cached per product — no LLM on the read path.
+
+<span class="kw">Acceptance Scenarios:</span>
+
+<span class="num">1.</span> <span class="str">Given</span> a product with 47 views and 12 orders
+   <span class="str">When</span> a customer views the product page
+   <span class="str">Then</span> a social proof message referencing the activity is displayed
+
+<span class="num">2.</span> <span class="str">Given</span> a product with very low activity (fewer than 3 views, 0 orders)
+   <span class="str">When</span> a customer views the product page
+   <span class="str">Then</span> no social proof message is displayed (avoids negative social proof)
+
+<span class="num">3.</span> <span class="str">Given</span> a product in "Electronics &amp; Tech" category
+   <span class="str">When</span> a social proof message is generated
+   <span class="str">Then</span> the tone is <span class="type">professional and specification-focused</span>
+
+<span class="num">4.</span> <span class="str">Given</span> a product in "Toys" category
+   <span class="str">When</span> a social proof message is generated
+   <span class="str">Then</span> the tone is <span class="type">playful and exciting</span></pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="tabs" data-tabgroup="spec">
+      <button class="tab-btn active" data-tab="spec-journey">User Journey</button>
+      <button class="tab-btn" data-tab="spec-actors">Actor &mdash; Goal</button>
+      <button class="tab-btn" data-tab="spec-entities">Entity Map</button>
+    </div>
+    <div class="tab-panel active" data-tab="spec-journey">
+      <pre class="mermaid">
+flowchart TD
+    S2([P1: Ingest View Counts])
+    S3([P1: Ingest Order Events])
+    S1([P1: View Social Proof])
+    S4([P2: AI Strategy Selection])
+    S5([P2: Traffic Simulator])
+    S7([P2: Multi-Region])
+    S6([P3: Demo Web UI])
+    S2 -->|"provides view signals"| S1
+    S3 -->|"provides order signals"| S1
+    S2 -->|"feeds signals to"| S4
+    S3 -->|"feeds signals to"| S4
+    S4 -->|"selects strategy for"| S1
+    S5 -->|"generates traffic for"| S2
+    S5 -->|"generates traffic for"| S3
+    S6 -->|"displays"| S1
+    S7 -->|"replicates"| S1
+    style S1 fill:#FFD60A,color:#000
+    style S2 fill:#FFD60A,color:#000
+    style S3 fill:#FFD60A,color:#000
+    style S4 fill:#333,color:#fff
+    style S5 fill:#333,color:#fff
+    style S7 fill:#333,color:#fff
+    style S6 fill:#555,color:#fff
+      </pre>
+    </div>
+    <div class="tab-panel" data-tab="spec-actors">
+      <pre class="mermaid">
+flowchart LR
+    subgraph actors["Actors"]
+        A1([Customer])
+        A2([Demo Presenter])
+    end
+    subgraph system["Social Proofing Service"]
+        G1[See social proof on product page]
+        G2[Ingest view counts and orders]
+        G3[AI selects strategy and generates copy]
+        G4[Browse product grid with live updates]
+        G5[Populate demo with synthetic traffic]
+    end
+    subgraph ext["External / Out of Scope"]
+        E1([Analytics Platform])
+        E2([LLM Provider])
+    end
+    A1 -->|"views product"| G1
+    A2 -->|"opens UI"| G4
+    A2 -->|"starts simulator"| G5
+    E1 -.->|"sends counts"| G2
+    G2 -->|"feeds signals"| G3
+    G3 -->|"caches message"| G1
+    G3 -.->|"prompts"| E2
+    style A1 fill:#FFD60A,color:#000
+    style A2 fill:#FFD60A,color:#000
+    style G1 fill:#333,color:#fff
+    style G2 fill:#333,color:#fff
+    style G3 fill:#555,color:#fff
+    style G4 fill:#555,color:#fff
+    style G5 fill:#555,color:#fff
+    style E1 stroke-dasharray:5 5,stroke:#999,fill:#1A1A1A,color:#aaa
+    style E2 stroke-dasharray:5 5,stroke:#999,fill:#1A1A1A,color:#aaa
+      </pre>
+    </div>
+    <div class="tab-panel" data-tab="spec-entities">
+      <pre class="mermaid">
+flowchart TD
+    P([Product])
+    SPM([Social Proof Message])
+    DPC([Demo Product Catalog])
+    P -->|"accumulates signals, produces"| SPM
+    DPC -->|"defines"| P
+    style P fill:#FFD60A,color:#000
+    style SPM fill:#333,color:#fff
+    style DPC fill:#555,color:#fff
+      </pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STEP 2: CLARIFY ============ -->
+<section class="section" id="clarify">
+  <div class="section-label">Step 2</div>
+  <h2>/clarify <span>&mdash; fill the gaps</span></h2>
+  <p class="section-desc">The AI reads the spec, identifies underspecified areas, asks targeted questions, and encodes answers back into the spec.</p>
+  <div class="produces"><strong>Produces:</strong>&nbsp; updated spec.md (gaps filled)</div>
+
+  <div class="card">
+    <div class="card-header"><span class="dot"></span> Example &mdash; clarification Q&amp;A</div>
+    <div class="card-body">
+      <div class="qa-item">
+        <div class="qa-q">Q1 &mdash; How should view counts be sourced?</div>
+        <div class="qa-a"><strong>Answer:</strong> The service receives <strong>pre-aggregated</strong> view counts from an external source (analytics platform, CDN, streaming pipeline). View counting itself is out of scope &mdash; the entity accumulates batched counts.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q">Q2 &mdash; What triggers the AI agent?</div>
+        <div class="qa-a"><strong>Answer:</strong> The entity emits a <code>SignalsAggregated</code> event when the aggregation period elapses &mdash; not on every individual view or order. This controls LLM call frequency during high-throughput ingestion.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q">Q3 &mdash; How is the cached message stored?</div>
+        <div class="qa-a"><strong>Answer:</strong> Directly in the ProductEntity state. No separate cache component. The entity already holds all signals; the cached message is just another field &mdash; simplest approach.</div>
+      </div>
+      <div class="qa-item">
+        <div class="qa-q">Q4 &mdash; How does the agent get product catalog data?</div>
+        <div class="qa-a"><strong>Answer:</strong> Via a <code>@FunctionTool</code> that calls the ProductEntity through ComponentClient to retrieve name, category, and stock level. The entity is the source of truth.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STEP 3: PLAN ============ -->
+<section class="section" id="plan">
+  <div class="section-label">Step 3</div>
+  <h2>/plan <span>&mdash; design the how</span></h2>
+  <p class="section-desc">Translates the spec into Akka component architecture: SDK primitives, data model, interactions, and key design decisions. Verified against the Akka constitution.</p>
+  <div class="produces"><strong>Produces:</strong>&nbsp; plan.md + plan-diagrams.md + data-model.md + research.md + contracts/</div>
+
+  <div class="card">
+    <div class="card-header"><span class="dot"></span> Output &mdash; plan.md (excerpt)</div>
+    <div class="card-body">
+      <pre><span class="kw">## Component Design</span>
+
+<span class="cmt">### ProductEntity (Event Sourced Entity)</span>
+- Tracks per-product view/order counters (~920 bytes per product)
+- Counters rotate on aggregation: current → previous, current resets to zero
+- Emits SignalsAggregated event on aggregation period
+- Stores cached social proof message in state
+
+<span class="cmt">### SocialProofAgent (Agent)</span>
+- Selects strategy: URGENCY, VALIDATION, SCARCITY, TRENDING, or NONE
+- @FunctionTool: getProductDetails(productId) → ProductEntity
+- Returns structured SocialProofResponse via responseConformsTo()
+
+<span class="cmt">### SocialProofConsumer (Consumer)</span>
+- Reacts to SignalsAggregated events from ProductEntity
+- Calls agent, writes cached result back to entity
+- Controls trigger frequency (no LLM on every event)
+
+<span class="cmt">### SocialProofView (View)</span>
+- Projects products for listing and SSE streaming
+- streamUpdates = true for real-time UI updates</pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="tabs" data-tabgroup="plan">
+      <button class="tab-btn active" data-tab="plan-components">Component Graph</button>
+      <button class="tab-btn" data-tab="plan-sequence">Sequence Diagram</button>
+    </div>
+    <div class="tab-panel active" data-tab="plan-components">
+      <pre class="mermaid">
+flowchart TD
+    subgraph ext["External / Out of Scope"]
+        GS([Gatling])
+        LLM([LLM Provider])
+        Browser([Browser])
+    end
+    subgraph api["API Layer"]
+        PE_EP[ProductEndpoint]
+        IE[IngestionEndpoint]
+        SP_EP[SocialProofEndpoint]
+        UI_EP[DemoUIEndpoint]
+    end
+    subgraph application["Application Layer"]
+        PE[ProductEntity]
+        AG[SocialProofAgent]
+        CO[SocialProofConsumer]
+        VW[SocialProofView]
+    end
+    GS -.->|"① PUT /products"| PE_EP
+    GS -.->|"② POST /ingestion"| IE
+    PE_EP -->|"③ updateProduct"| PE
+    IE -->|"④ recordViews / recordOrder"| PE
+    PE -->|"⑤ events"| CO
+    PE -->|"⑤ events"| VW
+    CO -->|"⑥ generateMessage"| AG
+    AG -->|"⑦ getProductDetails"| PE
+    AG -.->|"⑧ prompt"| LLM
+    CO -->|"⑨ cacheSocialProof"| PE
+    Browser -.->|"⑩ GET"| SP_EP
+    SP_EP -->|"⑪ read"| PE
+    SP_EP -->|"⑪ stream"| VW
+    Browser -.->|"GET /"| UI_EP
+    style GS stroke-dasharray:5 5,stroke:#999,fill:#1A1A1A,color:#aaa
+    style LLM stroke-dasharray:5 5,stroke:#999,fill:#1A1A1A,color:#aaa
+    style Browser stroke-dasharray:5 5,stroke:#999,fill:#1A1A1A,color:#aaa
+    style PE_EP fill:#333,color:#fff
+    style IE fill:#333,color:#fff
+    style SP_EP fill:#333,color:#fff
+    style UI_EP fill:#333,color:#fff
+    style PE fill:#FFD60A,color:#000
+    style AG fill:#7EC8E3,color:#000
+    style CO fill:#555,color:#fff
+    style VW fill:#73D677,color:#000
+      </pre>
+    </div>
+    <div class="tab-panel" data-tab="plan-sequence">
+      <pre class="mermaid">
+sequenceDiagram
+    participant GS as Gatling
+    participant IE as IngestionEndpoint
+    participant PE as ProductEntity
+    participant CO as SocialProofConsumer
+    participant AG as SocialProofAgent
+    participant LLM as LLM Provider
+    participant VW as SocialProofView
+    participant SP as SocialProofEndpoint
+    participant UI as Browser
+    rect rgb(255,214,10)
+        Note over GS,PE: Signal Ingestion
+        GS ->> IE: POST /ingestion/ps6-console/views {count: 50}
+        IE ->> PE: recordViews(50)
+        PE -->> IE: viewCount: 247
+    end
+    rect rgb(85,85,85)
+        Note over PE,LLM: Aggregation + Agent
+        PE -->> CO: SignalsAggregated (views=247, orders=31)
+        PE -->> VW: updates view row
+        CO ->> AG: generateMessage(signals)
+        AG ->> PE: getProductDetails(ps6-console)
+        PE -->> AG: {category: Electronics, stockLevel: 3}
+        AG ->> LLM: prompt + signals
+        LLM -->> AG: "Only 3 left - selling fast!"
+        AG -->> CO: {message, SCARCITY}
+        CO ->> PE: cacheSocialProof(message)
+    end
+    rect rgb(115,214,119)
+        Note over UI,PE: Cached Read (no LLM)
+        UI ->> SP: GET /social-proof/ps6-console
+        SP ->> PE: getSocialProof()
+        PE -->> SP: {message, SCARCITY}
+        SP -->> UI: 200 OK
+    end
+      </pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STEP 4: TASKS ============ -->
+<section class="section" id="tasks">
+  <div class="section-label">Step 4</div>
+  <h2>/tasks <span>&mdash; break it down</span></h2>
+  <p class="section-desc">Generates a dependency-ordered task list grouped by phase. Each task maps to a user story, marks parallelizable work, and includes exact file paths.</p>
+  <div class="produces"><strong>Produces:</strong>&nbsp; tasks.md</div>
+
+  <div class="card">
+    <div class="card-header"><span class="dot"></span> Output &mdash; tasks.md (sample)</div>
+    <div class="card-body">
+      <ul class="task-list">
+        <li>
+          <span class="task-id">T005</span>
+          <span class="task-tag">Parallel</span>
+          <span class="task-text">Create Strategy enum (URGENCY, VALIDATION, SCARCITY, TRENDING, NONE) <span class="task-file">domain/Strategy.java</span></span>
+        </li>
+        <li>
+          <span class="task-id">T009</span>
+          <span class="task-text">Create ProductState record with counters, cached message, derived signal methods <span class="task-file">domain/ProductState.java</span></span>
+        </li>
+        <li>
+          <span class="task-id">T012</span>
+          <span class="task-text">Create ProductEntity (ESE) with 6 command handlers <span class="task-file">application/ProductEntity.java</span></span>
+        </li>
+        <li style="border-top:1px solid var(--border);padding-top:16px;margin-top:4px">
+          <span class="task-id">T019</span>
+          <span class="task-tag story">US4</span>
+          <span class="task-text">Create SocialProofAgent with responseConformsTo, @FunctionTool getProductDetails <span class="task-file">application/SocialProofAgent.java</span></span>
+        </li>
+        <li>
+          <span class="task-id">T020</span>
+          <span class="task-tag story">US4</span>
+          <span class="task-text">Create SocialProofAgent tests with TestModelProvider <span class="task-file">application/SocialProofAgentTest.java</span></span>
+        </li>
+        <li>
+          <span class="task-id">T021</span>
+          <span class="task-tag story">US4</span>
+          <span class="task-text">Create SocialProofConsumer reacting to SignalsAggregated, triggering agent <span class="task-file">application/SocialProofConsumer.java</span></span>
+        </li>
+        <li style="border-top:1px solid var(--border);padding-top:16px;margin-top:4px">
+          <span class="task-id">T024</span>
+          <span class="task-tag story">US1</span>
+          <span class="task-text">Create SocialProofEndpoint: GET cached message, product list, SSE stream <span class="task-file">api/SocialProofEndpoint.java</span></span>
+        </li>
+        <li>
+          <span class="task-id">T028</span>
+          <span class="task-tag story">US5</span>
+          <span class="task-text">Create Gatling simulation: 12 products, warm-up + steady-state + peak phases <span class="task-file">simulation/SocialProofSimulation.java</span></span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STEP 5: IMPLEMENT ============ -->
+<section class="section" id="implement">
+  <div class="section-label">Step 5</div>
+  <h2>/implement <span>&mdash; execute the plan</span></h2>
+  <p class="section-desc">Walks through tasks in order, generating production-ready code one component at a time. Compiles after each phase, runs tests, stops for approval.</p>
+  <div class="produces"><strong>Produces:</strong>&nbsp; working Akka service with tests</div>
+
+  <div class="card">
+    <div class="card-header"><span class="dot"></span> Output &mdash; SocialProofAgent.java</div>
+    <div class="code-block">
+      <pre><span class="kw">@Component</span>(id = <span class="str">"social-proof-agent"</span>)
+<span class="kw">public class</span> <span class="type">SocialProofAgent</span> <span class="kw">extends</span> <span class="type">Agent</span> {
+
+  <span class="kw">public</span> <span class="type">Effect</span>&lt;<span class="type">SocialProofResponse</span>&gt; <span class="fn">generateMessage</span>(<span class="type">ProductSignals</span> signals) {
+    <span class="kw">return</span> effects()
+        .systemMessage(<span class="str">"""
+            You are a social proof copywriter for a retail website.
+            Strategies: URGENCY (50+ views), VALIDATION (15+ orders),
+            SCARCITY (&lt;5 stock), TRENDING (3x+ previous period).
+            Adapt tone by category. Keep messages under 60 chars.
+            """</span>)
+        .userMessage(<span class="str">"Product: '%s', category: %s, stock: %d. "</span>
+            + <span class="str">"Signals: %d views, %d orders, trend: %s (%.1fx)"</span>
+                .formatted(signals.productName(), signals.category(),
+                    signals.stockLevel(), signals.viewCount(),
+                    signals.orderCount(), signals.trendDirection(),
+                    signals.trendMultiplier()))
+        .responseConformsTo(<span class="type">SocialProofResponse</span>.class)
+        .onFailure(t -> <span class="kw">new</span> <span class="type">SocialProofResponse</span>(<span class="str">""</span>, <span class="str">"NONE"</span>))
+        .thenReply();
+  }
+}</pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-header"><span class="dot"></span> Output &mdash; SocialProofConsumer.java</div>
+    <div class="code-block">
+      <pre><span class="kw">@Component</span>(id = <span class="str">"social-proof-consumer"</span>)
+<span class="kw">@Consume.FromEventSourcedEntity</span>(<span class="type">ProductEntity</span>.class)
+<span class="kw">public class</span> <span class="type">SocialProofConsumer</span> <span class="kw">extends</span> <span class="type">Consumer</span> {
+
+  <span class="kw">public</span> <span class="type">Effect</span> <span class="fn">onEvent</span>(<span class="type">ProductEvent</span> event) {
+    <span class="kw">return switch</span> (event) {
+      <span class="kw">case</span> <span class="type">ProductEvent.SignalsAggregated</span> e -> generateSocialProof(e);
+      <span class="kw">default</span> -> effects().done();
+    };
+  }
+
+  <span class="kw">private</span> <span class="type">Effect</span> <span class="fn">generateSocialProof</span>(<span class="type">ProductEvent.SignalsAggregated</span> event) {
+    <span class="kw">var</span> response = componentClient
+        .forAgent()
+        .inSession(UUID.randomUUID().toString())
+        .method(<span class="type">SocialProofAgent</span>::generateMessage)
+        .invoke(event.signals());
+
+    <span class="kw">if</span> (response.strategyEnum() != <span class="type">Strategy</span>.NONE) {
+      componentClient
+          .forEventSourcedEntity(event.signals().productId())
+          .method(<span class="type">ProductEntity</span>::cacheSocialProof)
+          .invoke(<span class="kw">new</span> <span class="type">CacheSocialProof</span>(response.message(), response.strategyEnum()));
+    }
+    <span class="kw">return</span> effects().done();
+  }
+}</pre>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="card-header"><span class="dot"></span> Workflow &mdash; incremental build loop</div>
+    <div class="card-body">
+      <pre><span class="cmt">Phase 2: Domain + Entity</span>
+  <span class="ok">&#10003;</span> Created 6 domain records              <span class="fn">mvn compile</span> — <span class="ok">BUILD SUCCESS</span>
+  <span class="ok">&#10003;</span> Created ProductEntity (6 commands)     <span class="fn">mvn compile</span> — <span class="ok">BUILD SUCCESS</span>
+  <span class="ok">&#10003;</span> Created ProductStateTest               <span class="fn">mvn test</span>    — <span class="ok">12 tests passed</span>
+  <span class="ok">&#10003;</span> Created ProductEntityTest              <span class="fn">mvn test</span>    — <span class="ok">10 tests passed</span>
+  <span class="kw">&gt; Ready for Application Layer?</span>           <span class="cmt">← waits for approval</span>
+
+<span class="cmt">Phase 4: Agent + Consumer</span>
+  <span class="ok">&#10003;</span> Created SocialProofAgent               <span class="fn">mvn compile</span> — <span class="ok">BUILD SUCCESS</span>
+  <span class="ok">&#10003;</span> Created SocialProofConsumer            <span class="fn">mvn compile</span> — <span class="ok">BUILD SUCCESS</span>
+  <span class="ok">&#10003;</span> Created agent + consumer tests         <span class="fn">mvn verify</span>  — <span class="ok">18 tests passed</span>
+  <span class="kw">&gt; Ready for API Layer?</span>                  <span class="cmt">← waits for approval</span>
+
+<span class="cmt">Phase 5: Endpoints + View</span>
+  <span class="ok">&#10003;</span> Created SocialProofView                <span class="fn">mvn compile</span> — <span class="ok">BUILD SUCCESS</span>
+  <span class="ok">&#10003;</span> Created SocialProofEndpoint            <span class="fn">mvn compile</span> — <span class="ok">BUILD SUCCESS</span>
+  <span class="ok">&#10003;</span> Created integration tests              <span class="fn">mvn verify</span>  — <span class="ok">24 tests passed</span>
+  <span class="kw">&gt; Full end-to-end flow working!</span>         <span class="cmt">← ingest → agent → cache → read</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  Built with <a href="https://akka.io">Akka</a> &mdash; Specification-Driven Development
+</footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: false,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#FFD60A',
+      primaryTextColor: '#ffffff',
+      primaryBorderColor: '#2A2A2A',
+      lineColor: '#666666',
+      secondaryColor: '#1A1A1A',
+      tertiaryColor: '#131313',
+      background: '#1A1A1A',
+      mainBkg: '#1A1A1A',
+      nodeBorder: '#2A2A2A',
+      clusterBkg: 'rgba(42,42,42,0.3)',
+      clusterBorder: '#2A2A2A',
+      titleColor: '#ffffff',
+      edgeLabelBackground: '#1A1A1A'
+    },
+    flowchart: { padding: 16 },
+    fontSize: 13
+  });
+
+  // Render all mermaid diagrams with panels temporarily visible
+  (async () => {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('active'));
+    await mermaid.run();
+    document.querySelectorAll('.card').forEach(card => {
+      const panels = card.querySelectorAll('.tab-panel');
+      panels.forEach((p, i) => { if (i > 0) p.classList.remove('active'); });
+    });
+  })();
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.card');
+      card.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      card.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      card.querySelector(`.tab-panel[data-tab="${btn.dataset.tab}"]`).classList.add('active');
+    });
+  });
+
+  // Scroll spy for timeline
+  const sections = document.querySelectorAll('.section[id]');
+  const navLinks = document.querySelectorAll('.timeline-step');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const a = document.querySelector(`.timeline-step[data-section="${entry.target.id}"]`);
+        if (a) a.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-40% 0px -50% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+</script>
+
+</body>
+</html>

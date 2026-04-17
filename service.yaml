@@ -1,0 +1,63 @@
+name: social-proofing-agent
+service:
+  telemetry:
+    tracing:
+      enabled: true
+  env:
+    - name: GOOGLE_AI_GEMINI_API_KEY
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: GOOGLE_AI_GEMINI_API_KEY
+    - name: MODEL_PROVIDER
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: MODEL_PROVIDER
+          optional: true
+    - name: GEMINI_MODEL_NAME
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: GEMINI_MODEL_NAME
+          optional: true
+    - name: GEMINI_MAX_RETRIES
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: GEMINI_MAX_RETRIES
+          optional: true
+    - name: STUB_DELAY_MS
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: STUB_DELAY_MS
+          optional: true
+    - name: PERSIST_INTERVAL
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: PERSIST_INTERVAL
+          optional: true
+    - name: AGENT_TRIGGER_INTERVAL
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: AGENT_TRIGGER_INTERVAL
+          optional: true
+    - name: MIN_VIEWS
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: MIN_VIEWS
+          optional: true
+    - name: MIN_ORDERS
+      valueFrom:
+        secretKeyRef:
+          name: app-secret
+          key: MIN_ORDERS
+          optional: true
+  image: aklikic/social-proofing-agent:1.0-SNAPSHOT-20260415153703
+  resources:
+    runtime:
+      mode: embedded
