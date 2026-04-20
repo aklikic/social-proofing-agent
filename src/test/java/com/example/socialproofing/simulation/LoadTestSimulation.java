@@ -63,7 +63,7 @@ public class LoadTestSimulation extends Simulation {
             .set("stockLevel", ThreadLocalRandom.current().nextInt(1, 100));
       })
       .exec(
-          http("PUT Product #{productId}")
+          http("PUT Product")
               .put("/products/#{productId}")
               .body(StringBody("""
                   {"name": "#{productName}", "category": "#{category}", "stockLevel": #{stockLevel}}
@@ -78,7 +78,7 @@ public class LoadTestSimulation extends Simulation {
         return session.set("productId", productId);
       })
       .exec(
-          http("POST View #{productId}")
+          http("POST View")
               .post("/ingestion/#{productId}/views")
               .body(StringBody("""
                   {"count": 1}
@@ -93,7 +93,7 @@ public class LoadTestSimulation extends Simulation {
         return session.set("productId", productId);
       })
       .exec(
-          http("POST Peak View #{productId}")
+          http("POST Peak View")
               .post("/ingestion/#{productId}/views")
               .body(StringBody("""
                   {"count": 1}
@@ -108,7 +108,7 @@ public class LoadTestSimulation extends Simulation {
         return session.set("productId", productId);
       })
       .exec(
-          http("GET Social Proof #{productId}")
+          http("GET Social Proof")
               .get("/social-proof/#{productId}")
               .check(status().is(200))
       );
@@ -120,7 +120,7 @@ public class LoadTestSimulation extends Simulation {
         return session.set("productId", productId);
       })
       .exec(
-          http("GET Peak Read #{productId}")
+          http("GET Peak Read")
               .get("/social-proof/#{productId}")
               .check(status().is(200))
       );

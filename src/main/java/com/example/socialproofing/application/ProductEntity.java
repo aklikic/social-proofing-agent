@@ -21,6 +21,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
 
   private final String entityId;
   private final Duration persistInterval;
+  private final int persistMaxPending;
   private final Duration agentTriggerInterval;
 
   // In-memory pending state — accumulates between persists to reduce journal writes.
@@ -34,6 +35,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
   public ProductEntity(EventSourcedEntityContext context, Config config) {
     this.entityId = context.entityId();
     this.persistInterval = config.getDuration("social-proofing.persist-interval");
+    this.persistMaxPending = config.getInt("social-proofing.persist-max-pending");
     this.agentTriggerInterval = config.getDuration("social-proofing.agent-trigger-interval");
   }
 
@@ -87,9 +89,10 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
   @SuppressWarnings("unchecked")
   private <T> Effect<T> maybeFlush(java.util.function.Function<ProductState, T> replyFactory) {
     var now = Instant.now();
-    var persistDue = Duration.between(lastPersistedAt, now).compareTo(persistInterval) >= 0;
+    var timeDue = Duration.between(lastPersistedAt, now).compareTo(persistInterval) >= 0;
+    var countDue = (pendingViews + pendingOrders) >= persistMaxPending;
 
-    if (!persistDue) {
+    if (!timeDue && !countDue) {
       // Throttled — return totals including pending, no persist
       return (Effect<T>) effects().reply(replyFactory.apply(currentState()));
     }
