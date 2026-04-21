@@ -1,8 +1,5 @@
 name: social-proofing-agent
 service:
-  telemetry:
-    tracing:
-      enabled: true
   env:
     - name: GOOGLE_AI_GEMINI_API_KEY
       valueFrom:
