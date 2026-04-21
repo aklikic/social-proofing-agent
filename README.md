@@ -169,6 +169,7 @@ All settings have defaults in `application.conf` and can be overridden via envir
 | `STUB_DELAY_MS` | `50` | Simulated processing delay for stub model (ms) |
 | `PERSIST_INTERVAL` | `5s` | How often to flush in-memory counters to journal |
 | `PERSIST_MAX_PENDING` | `50` | Max pending events before forcing a flush (caps batch size during bursts) |
+| `IDEMPOTENCY_KEYS_ENABLED` | `true` | Track idempotency keys for dedup (disable for load testing to reduce memory) |
 | `AGENT_TRIGGER_INTERVAL` | `15s` | How often to trigger the AI agent with aggregated signals |
 | `MIN_VIEWS` | `1` | Minimum view count before social proof is shown |
 | `MIN_ORDERS` | `0` | Minimum order count before social proof is shown |
@@ -448,6 +449,7 @@ akka secret create generic app-secret \
   --literal STUB_DELAY_MS=500 \
   --literal PERSIST_INTERVAL=5s \
   --literal PERSIST_MAX_PENDING=50 \
+  --literal IDEMPOTENCY_KEYS_ENABLED=true \
   --literal AGENT_TRIGGER_INTERVAL=15s \
   --literal MIN_VIEWS=1 \
   --literal MIN_ORDERS=0

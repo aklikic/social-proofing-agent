@@ -57,7 +57,10 @@ service:
           name: app-secret
           key: MIN_ORDERS
           optional: true
-  image: aklikic/social-proofing-agent:1.0-SNAPSHOT-20260417150510
+  image: aklikic/social-proofing-agent:1.0-SNAPSHOT-20260421090620
   resources:
     runtime:
       mode: embedded
+    autoscaling:
+      minInstances: 5
+      maxInstances: 5

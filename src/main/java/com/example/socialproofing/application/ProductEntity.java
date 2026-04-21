@@ -23,13 +23,14 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
   private final Duration persistInterval;
   private final int persistMaxPending;
   private final Duration agentTriggerInterval;
+  private final boolean idempotencyKeysEnabled;
 
   // In-memory pending state — accumulates between persists to reduce journal writes.
   // Lost on passivation/crash, acceptable for social proof signals.
   private int pendingViews = 0;
   private int pendingOrders = 0;
-  private final List<String> pendingViewKeys = new ArrayList<>();
-  private final List<String> pendingOrderKeys = new ArrayList<>();
+  private List<String> pendingViewKeys = new ArrayList<>();
+  private List<String> pendingOrderKeys = new ArrayList<>();
   private Instant lastPersistedAt = Instant.now();
 
   public ProductEntity(EventSourcedEntityContext context, Config config) {
@@ -37,6 +38,7 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
     this.persistInterval = config.getDuration("social-proofing.persist-interval");
     this.persistMaxPending = config.getInt("social-proofing.persist-max-pending");
     this.agentTriggerInterval = config.getDuration("social-proofing.agent-trigger-interval");
+    this.idempotencyKeysEnabled = config.getBoolean("social-proofing.idempotency-keys-enabled");
   }
 
   @Override
@@ -63,12 +65,14 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
     if (command.count() <= 0) {
       return effects().error("View count must be greater than zero");
     }
-    if (currentState().isViewKeyProcessed(command.idempotencyKey()) || pendingViewKeys.contains(command.idempotencyKey())) {
-      return effects().reply(new ViewCount(currentState().currentViewCount() + pendingViews));
+    if (idempotencyKeysEnabled && command.idempotencyKey() != null) {
+      if (currentState().isViewKeyProcessed(command.idempotencyKey()) || pendingViewKeys.contains(command.idempotencyKey())) {
+        return effects().reply(new ViewCount(currentState().currentViewCount() + pendingViews));
+      }
+      pendingViewKeys.add(command.idempotencyKey());
     }
 
     pendingViews += command.count();
-    pendingViewKeys.add(command.idempotencyKey());
     return maybeFlush(state -> new ViewCount(state.currentViewCount() + pendingViews));
   }
 
@@ -77,12 +81,14 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
   public record OrderCount(int orderCount) {}
 
   public Effect<OrderCount> recordOrder(RecordOrder command) {
-    if (currentState().isOrderKeyProcessed(command.idempotencyKey()) || pendingOrderKeys.contains(command.idempotencyKey())) {
-      return effects().reply(new OrderCount(currentState().currentOrderCount() + pendingOrders));
+    if (idempotencyKeysEnabled && command.idempotencyKey() != null) {
+      if (currentState().isOrderKeyProcessed(command.idempotencyKey()) || pendingOrderKeys.contains(command.idempotencyKey())) {
+        return effects().reply(new OrderCount(currentState().currentOrderCount() + pendingOrders));
+      }
+      pendingOrderKeys.add(command.idempotencyKey());
     }
 
     pendingOrders += 1;
-    pendingOrderKeys.add(command.idempotencyKey());
     return maybeFlush(state -> new OrderCount(state.currentOrderCount() + pendingOrders));
   }
 
@@ -101,10 +107,12 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
     var events = new ArrayList<ProductEvent>();
 
     if (pendingViews > 0) {
-      events.add(new ProductEvent.ViewsRecorded(pendingViews, List.copyOf(pendingViewKeys)));
+      var keys = idempotencyKeysEnabled ? List.copyOf(pendingViewKeys) : List.<String>of();
+      events.add(new ProductEvent.ViewsRecorded(pendingViews, keys));
     }
     if (pendingOrders > 0) {
-      events.add(new ProductEvent.OrderRecorded(pendingOrders, List.copyOf(pendingOrderKeys)));
+      var keys = idempotencyKeysEnabled ? List.copyOf(pendingOrderKeys) : List.<String>of();
+      events.add(new ProductEvent.OrderRecorded(pendingOrders, keys));
     }
 
     // Check if aggregation is also due
@@ -117,11 +125,11 @@ public class ProductEntity extends EventSourcedEntity<ProductState, ProductEvent
       events.add(new ProductEvent.SignalsAggregated(stateAfterFlush.toSignals(), now));
     }
 
-    // Reset pending
+    // Reset pending — new lists to release memory from peak bursts
     pendingViews = 0;
     pendingOrders = 0;
-    pendingViewKeys.clear();
-    pendingOrderKeys.clear();
+    pendingViewKeys = new ArrayList<>();
+    pendingOrderKeys = new ArrayList<>();
     lastPersistedAt = now;
 
     if (events.isEmpty()) {

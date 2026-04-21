@@ -14,7 +14,9 @@ class ProductEntityTest {
 
   private static final com.typesafe.config.Config TEST_CONFIG = ConfigFactory.parseMap(Map.of(
       "social-proofing.persist-interval", "0s",
-      "social-proofing.agent-trigger-interval", "1s"
+      "social-proofing.persist-max-pending", "50",
+      "social-proofing.agent-trigger-interval", "1s",
+      "social-proofing.idempotency-keys-enabled", "true"
   ));
 
   private EventSourcedTestKit<ProductState, ProductEvent, ProductEntity> createTestKit(String entityId) {
